@@ -1,0 +1,28 @@
+[package]
+name = "social-poster"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+description = "Lightweight pipeline to publish posts to X, Instagram, Facebook, Reddit, Discord, Telegram, Mastodon, Bluesky and LinkedIn"
+license = "MIT"
+
+[dependencies]
+anyhow = "1"
+async-trait = "0.1"
+bytes = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
+clap = { version = "4", features = ["derive", "env"] }
+futures = "0.3"
+mime_guess = "2"
+reqwest = { version = "0.12", default-features = false, features = ["json", "multipart", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "fs", "signal", "sync", "io-std", "io-util"] }
+toml = "0.8"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

@@ -1,0 +1,46 @@
+# Copy to poster.toml (git-ignored) and keep only the platforms you use.
+# "${NAME}" reads the value from the environment. If a variable is missing,
+# that platform is disabled instead of failing the whole run.
+
+[x]
+access_token = "${X_ACCESS_TOKEN}"   # OAuth 2.0 user token: tweet.write users.read media.write
+# max_chars = 25000                  # for accounts with long posts
+
+[facebook]
+page_id = "${FB_PAGE_ID}"
+access_token = "${FB_PAGE_TOKEN}"    # Page token with pages_manage_posts
+# graph_version = "v25.0"
+
+[instagram]
+user_id = "${IG_USER_ID}"            # Instagram professional account id
+access_token = "${IG_TOKEN}"         # instagram_basic + instagram_content_publish
+
+[reddit]
+client_id = "${REDDIT_CLIENT_ID}"    # "script" app at reddit.com/prefs/apps
+client_secret = "${REDDIT_CLIENT_SECRET}"
+username = "${REDDIT_USERNAME}"
+password = "${REDDIT_PASSWORD}"
+subreddit = "test"
+
+[discord]
+webhook_url = "${DISCORD_WEBHOOK_URL}"
+# username = "Announcements"
+# guild_id = "123456789"             # only used to print a link to the message
+
+[telegram]
+bot_token = "${TELEGRAM_BOT_TOKEN}"
+chat_id = "@yourchannel"             # the bot must be an admin of the channel
+
+[mastodon]
+instance = "https://mastodon.social"
+access_token = "${MASTODON_TOKEN}"   # write:statuses + write:media
+# visibility = "public"
+
+[bluesky]
+identifier = "you.bsky.social"
+app_password = "${BLUESKY_APP_PASSWORD}"
+
+[linkedin]
+access_token = "${LINKEDIN_TOKEN}"   # w_member_social
+author = "urn:li:person:abc123"      # or urn:li:organization:... for a page
+# Note: "${NAME}" only works as the whole value, not inside a longer string.

@@ -1,0 +1,6 @@
+/target
+# Real credentials and pipeline state never get committed.
+/poster.toml
+/posts.toml
+*.state.json
+*.state.json.tmp

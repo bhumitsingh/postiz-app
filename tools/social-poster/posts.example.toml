@@ -1,0 +1,22 @@
+# Copy to posts.toml and run: social-poster run --watch
+# `id` must be unique and stable: it's how the pipeline knows what already went out.
+
+[[post]]
+id = "launch-announcement"
+at = "2026-12-01T09:00:00Z"
+to = ["x", "bluesky", "mastodon", "linkedin", "discord"]
+text = "We just launched v2 🎉"
+link = "https://example.com/blog/v2"
+
+[[post]]
+id = "launch-photo"
+at = "2026-12-01T09:05:00Z"
+to = ["instagram", "facebook", "telegram"]
+text = "Behind the scenes of the launch."
+media = ["https://example.com/images/team.jpg"]   # Instagram/Facebook need public URLs
+
+[[post]]
+id = "launch-reddit"
+to = ["reddit"]                                    # no `at`: post on the next run
+title = "We just launched v2"
+text = "Happy to answer questions here."
