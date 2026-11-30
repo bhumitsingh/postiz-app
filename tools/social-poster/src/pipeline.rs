@@ -15,11 +15,29 @@ pub struct Outcome {
     pub result: Result<Published>,
 }
 
-pub fn validate(platforms: &[Box<dyn Platform>], post: &Post) -> Result<()> {
-    let errors: Vec<String> = platforms
+impl Outcome {
+    pub fn to_json(&self) -> serde_json::Value {
+        match &self.result {
+            Ok(p) => {
+                serde_json::json!({ "platform": self.platform, "ok": true, "id": p.id, "url": p.url })
+            }
+            Err(e) => {
+                serde_json::json!({ "platform": self.platform, "ok": false, "error": format!("{e:#}") })
+            }
+        }
+    }
+}
+
+/// Every reason a platform would reject the post, one per platform.
+pub fn problems(platforms: &[Box<dyn Platform>], post: &Post) -> Vec<String> {
+    platforms
         .iter()
         .filter_map(|p| p.validate(post).err().map(|e| format!("{e:#}")))
-        .collect();
+        .collect()
+}
+
+pub fn validate(platforms: &[Box<dyn Platform>], post: &Post) -> Result<()> {
+    let errors = problems(platforms, post);
     if !errors.is_empty() {
         bail!(
             "the post can't be published as is:\n  - {}",

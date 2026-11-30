@@ -35,6 +35,31 @@ breaking the run. To see which platforms are ready:
 social-poster check
 ```
 
+## Web UI
+
+```bash
+social-poster serve
+```
+
+Open the URL it prints (`http://127.0.0.1:8787/#<token>`). From the page you can:
+
+- pick platforms (any without credentials show as crossed out, with the reason on hover)
+- write the post and see each platform's problems as you type, before anything is sent
+- add media by URL, or upload files, which are saved to `media-uploads/`
+- **Post now**, or **Add to queue** with an optional date and time
+- watch the queue update, with a ✓ link, ✗ error or ? (interrupted) per platform
+
+`serve` also runs the scheduler: due posts in `posts.toml` go out every
+`--interval` seconds (60 by default). Pass `--no-scheduler` for the UI alone.
+Posts added from the UI are appended to `posts.toml`, so the CLI and the UI
+share one queue.
+
+Anyone who can call this server can post to your accounts, so it listens on
+127.0.0.1 only, and each start generates a new token. The token travels in the
+URL fragment, which is never sent to servers or logged, and the page removes it
+from the address bar. Requests whose `Host` isn't localhost are refused. Don't
+put it behind a public proxy.
+
 ## Post now
 
 ```bash

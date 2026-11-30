@@ -4,3 +4,4 @@
 /posts.toml
 *.state.json
 *.state.json.tmp
+/media-uploads

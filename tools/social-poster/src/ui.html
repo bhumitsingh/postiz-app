@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>social-poster</title>
+<style>
+  :root {
+    --bg: #f6f6f4; --panel: #ffffff; --text: #1c1c1a; --muted: #6b6b66; --line: #e3e2dd;
+    --accent: #2f5bea; --accent-text: #ffffff; --ok: #1f7a46; --ok-bg: #e5f4ea;
+    --bad: #b42318; --bad-bg: #fdecea; --warn: #8a5a00; --warn-bg: #fdf3dc; --chip: #efeeea;
+    --radius: 10px; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141413; --panel: #1d1d1b; --text: #ecebe6; --muted: #9b9a93; --line: #31302c;
+      --accent: #6d8dff; --accent-text: #0e0e0d; --ok: #6fd39a; --ok-bg: #16301f;
+      --bad: #ff8f84; --bad-bg: #3a1a17; --warn: #f2c25b; --warn-bg: #352a10; --chip: #2a2926;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: baseline; gap: 12px; padding: 18px 24px 6px; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: -0.01em; }
+  header .meta { color: var(--muted); font-size: 13px; }
+  main { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; padding: 12px 24px 32px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 12px 16px 24px; } header { padding: 16px 16px 4px; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; min-width: 0; }
+  section + section { margin-top: 18px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
+  label .hint { font-weight: 400; color: var(--muted); }
+  input[type=text], input[type=url], input[type=datetime-local], textarea {
+    width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--bg); color: var(--text); font: inherit; }
+  textarea { min-height: 140px; resize: vertical; }
+  input:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .count { float: right; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1px solid var(--line); background: var(--chip); color: var(--muted); border-radius: 999px;
+    padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .chip[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  .chip:disabled { opacity: 0.45; cursor: not-allowed; text-decoration: line-through; }
+  .row { display: flex; gap: 8px; }
+  .row > input { flex: 1; min-width: 0; }
+  button.btn { border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 8px;
+    padding: 9px 14px; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  button.btn:hover:not(:disabled) { border-color: var(--muted); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  button.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .media { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+  .media li { display: flex; align-items: center; gap: 8px; background: var(--bg); border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px 6px 6px 10px; font-family: var(--mono); font-size: 12px; }
+  .media li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .media li button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 16px; padding: 0 6px; }
+  .status { margin-top: 16px; border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+  .status.ok { background: var(--ok-bg); color: var(--ok); }
+  .status.bad { background: var(--bad-bg); color: var(--bad); }
+  .status ul { margin: 0; padding-left: 18px; }
+  .actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; align-items: center; }
+  .actions .spacer { flex: 1; }
+  .preview { white-space: pre-wrap; word-break: break-word; background: var(--bg); border: 1px dashed var(--line);
+    border-radius: 8px; padding: 10px 12px; font-size: 14px; min-height: 42px; }
+  .results { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+  .results li { display: grid; grid-template-columns: 22px 90px minmax(0, 1fr); gap: 6px; align-items: baseline; font-size: 14px; }
+  .results li.empty, .results li.err { display: block; }
+  .results .err { color: var(--bad); word-break: break-word; }
+  .results a, .queue a { color: var(--accent); word-break: break-all; }
+  .empty { color: var(--muted); font-size: 14px; }
+  .queue { list-style: none; padding: 0; margin: 0; }
+  .queue li { border-top: 1px solid var(--line); padding: 12px 0; }
+  .queue li:first-child { border-top: 0; padding-top: 0; }
+  .queue .when { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .queue .text { margin: 3px 0 8px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box;
+    -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+  .badge { font-size: 12px; border-radius: 6px; padding: 2px 8px; background: var(--chip); color: var(--muted); text-decoration: none; }
+  a.badge { color: var(--ok); background: var(--ok-bg); }
+  .badge.published { color: var(--ok); background: var(--ok-bg); }
+  .badge.failed { color: var(--bad); background: var(--bad-bg); }
+  .badge.unknown, .badge.in_progress { color: var(--warn); background: var(--warn-bg); }
+  .banner { margin: 0 24px; padding: 12px 14px; border-radius: 8px; background: var(--bad-bg); color: var(--bad); font-size: 14px; }
+  @media (max-width: 900px) { .banner { margin: 0 16px; } }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .toolbar h2 { margin: 0; }
+  .link-btn { background: none; border: 0; color: var(--accent); font: inherit; font-size: 13px; cursor: pointer; padding: 0; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>social-poster</h1>
+  <span class="meta" id="meta">connecting…</span>
+</header>
+<div class="banner" id="banner" hidden></div>
+
+<main>
+  <div>
+    <section aria-labelledby="compose-h">
+      <h2 id="compose-h">Compose</h2>
+
+      <label>Platforms</label>
+      <div class="chips" id="platforms"></div>
+
+      <label for="title">Title <span class="hint">· required by Reddit, bold on Discord</span></label>
+      <input id="title" type="text" autocomplete="off">
+
+      <label for="text">Text <span class="count" id="count">0</span></label>
+      <textarea id="text" placeholder="What do you want to say?"></textarea>
+
+      <label for="link">Link <span class="hint">· a link post on Facebook and Reddit, added to the text elsewhere</span></label>
+      <input id="link" type="url" placeholder="https://" autocomplete="off">
+
+      <label for="media-url">Media <span class="hint">· Instagram, Facebook and Reddit need public URLs</span></label>
+      <div class="row">
+        <input id="media-url" type="url" placeholder="https://…/image.jpg">
+        <button class="btn" id="add-url" type="button">Add URL</button>
+        <button class="btn" id="upload-btn" type="button">Upload…</button>
+        <input id="upload" type="file" accept="image/*,video/*" multiple hidden>
+      </div>
+      <ul class="media" id="media"></ul>
+
+      <div class="status" id="status" hidden></div>
+
+      <label for="at">Schedule for <span class="hint">· empty means the next scheduler pass</span></label>
+      <input id="at" type="datetime-local">
+
+      <div class="actions">
+        <button class="btn primary" id="post-now" type="button" disabled>Post now</button>
+        <button class="btn" id="schedule" type="button" disabled>Add to queue</button>
+        <span class="spacer"></span>
+        <button class="link-btn" id="clear" type="button">Clear</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="preview-h">
+      <h2 id="preview-h">Preview</h2>
+      <div class="preview" id="preview"></div>
+    </section>
+  </div>
+
+  <div>
+    <section aria-labelledby="results-h">
+      <h2 id="results-h">Last run</h2>
+      <ul class="results" id="results"><li class="empty">Nothing posted yet in this session.</li></ul>
+    </section>
+
+    <section aria-labelledby="queue-h">
+      <div class="toolbar">
+        <h2 id="queue-h">Queue</h2>
+        <button class="link-btn" id="refresh" type="button">Refresh</button>
+      </div>
+      <p class="empty" id="queue-note"></p>
+      <ul class="queue" id="queue"></ul>
+    </section>
+  </div>
+</main>
+
+<script>
+(() => {
+  // The token arrives in the URL fragment. Keep it for this tab only and
+  // remove it from the address bar so it isn't shared by accident.
+  const fromHash = location.hash.slice(1);
+  if (fromHash) {
+    try { sessionStorage.setItem('sp-token', fromHash); } catch (_) {}
+    history.replaceState(null, '', location.pathname);
+  }
+  let token = fromHash;
+  try { token = token || sessionStorage.getItem('sp-token') || ''; } catch (_) {}
+  // Pasting a new URL (after restarting the server) into an open tab only
+  // changes the fragment, which doesn't reload the page: do it here.
+  window.addEventListener('hashchange', () => location.reload());
+
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, props = {}, children = []) => {
+    const node = Object.assign(document.createElement(tag), props);
+    for (const c of [].concat(children)) node.append(c);
+    return node;
+  };
+
+  const state = { platforms: [], selected: new Set(), media: [], ok: false, busy: false };
+
+  async function api(path, options = {}) {
+    const res = await fetch(path, {
+      ...options,
+      headers: { 'Authorization': 'Bearer ' + token, ...(options.body && !(options.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}) },
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error || ('HTTP ' + res.status));
+    return body;
+  }
+
+  function showBanner(message) {
+    $('banner').textContent = message;
+    $('banner').hidden = !message;
+  }
+
+  function draft() {
+    const at = $('at').value ? new Date($('at').value).toISOString() : null;
+    return {
+      text: $('text').value,
+      title: $('title').value || null,
+      link: $('link').value || null,
+      media: state.media.slice(),
+      to: [...state.selected],
+      at,
+    };
+  }
+
+  // ----- platforms -----
+  function renderPlatforms(status) {
+    const box = $('platforms');
+    box.replaceChildren();
+    for (const name of status.configured) {
+      const chip = el('button', { type: 'button', className: 'chip', textContent: name });
+      chip.setAttribute('aria-pressed', state.selected.has(name));
+      chip.onclick = () => {
+        state.selected.has(name) ? state.selected.delete(name) : state.selected.add(name);
+        chip.setAttribute('aria-pressed', state.selected.has(name));
+        scheduleValidate();
+      };
+      box.append(chip);
+    }
+    for (const d of status.disabled) {
+      box.append(el('button', { type: 'button', className: 'chip', textContent: d.name, disabled: true, title: d.reason }));
+    }
+    if (!status.configured.length) {
+      box.append(el('span', { className: 'empty', textContent: 'No platform is configured. Add credentials to ' + status.config + ' and restart.' }));
+    }
+  }
+
+  // ----- media -----
+  function renderMedia() {
+    const list = $('media');
+    list.replaceChildren();
+    state.media.forEach((src, i) => {
+      const remove = el('button', { type: 'button', textContent: '×', title: 'Remove' });
+      remove.setAttribute('aria-label', 'Remove ' + src);
+      remove.onclick = () => { state.media.splice(i, 1); renderMedia(); scheduleValidate(); };
+      list.append(el('li', {}, [el('span', { textContent: src, title: src }), remove]));
+    });
+  }
+
+  $('add-url').onclick = () => {
+    const url = $('media-url').value.trim();
+    if (!url) return;
+    state.media.push(url);
+    $('media-url').value = '';
+    renderMedia();
+    scheduleValidate();
+  };
+  $('media-url').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('add-url').click(); } });
+
+  $('upload-btn').onclick = () => $('upload').click();
+  $('upload').onchange = async () => {
+    const files = [...$('upload').files];
+    $('upload').value = '';
+    for (const file of files) {
+      $('upload-btn').disabled = true;
+      $('upload-btn').textContent = 'Uploading…';
+      try {
+        const form = new FormData();
+        form.append('file', file);
+        const res = await api('/api/upload', { method: 'POST', body: form });
+        state.media.push(res.path);
+        renderMedia();
+      } catch (e) {
+        showBanner('Upload failed: ' + e.message);
+      } finally {
+        $('upload-btn').disabled = false;
+        $('upload-btn').textContent = 'Upload…';
+      }
+    }
+    scheduleValidate();
+  };
+
+  // ----- validation -----
+  let timer;
+  function scheduleValidate() {
+    $('count').textContent = [...$('text').value].length;
+    clearTimeout(timer);
+    timer = setTimeout(runValidate, 300);
+  }
+
+  async function runValidate() {
+    const d = draft();
+    const box = $('status');
+    if (!d.text.trim() && !d.media.length) {
+      state.ok = false;
+      box.hidden = true;
+      $('preview').textContent = '';
+      updateButtons();
+      return;
+    }
+    try {
+      const res = await api('/api/validate', { method: 'POST', body: JSON.stringify(d) });
+      state.ok = res.ok;
+      $('preview').textContent = res.preview;
+      box.hidden = false;
+      box.className = 'status ' + (res.ok ? 'ok' : 'bad');
+      if (res.ok) {
+        box.replaceChildren('Ready for ' + res.targets.join(', ') + '.');
+      } else {
+        box.replaceChildren(el('ul', {}, res.problems.map((p) => el('li', { textContent: p }))));
+      }
+    } catch (e) {
+      state.ok = false;
+      showBanner(e.message);
+    }
+    updateButtons();
+  }
+
+  function updateButtons() {
+    $('post-now').disabled = !state.ok || state.busy;
+    $('schedule').disabled = !state.ok || state.busy;
+  }
+
+  for (const id of ['text', 'title', 'link', 'at']) $(id).addEventListener('input', scheduleValidate);
+
+  // ----- actions -----
+  function renderResults(rows) {
+    const list = $('results');
+    list.replaceChildren();
+    for (const r of rows) {
+      const detail = r.ok
+        ? (r.url ? el('a', { href: r.url, target: '_blank', rel: 'noopener noreferrer', textContent: r.url }) : el('span', { textContent: 'posted · ' + r.id }))
+        : el('span', { className: 'err', textContent: r.error });
+      list.append(el('li', {}, [el('span', { textContent: r.ok ? '✓' : '✗' }), el('strong', { textContent: r.platform }), detail]));
+    }
+  }
+
+  $('post-now').onclick = async () => {
+    const d = draft();
+    if (!confirm('Publish now to ' + d.to.join(', ') + '?')) return;
+    state.busy = true;
+    updateButtons();
+    $('post-now').textContent = 'Posting…';
+    $('results').replaceChildren(el('li', { className: 'empty', textContent: 'Posting… large videos can take a few minutes.' }));
+    try {
+      renderResults(await api('/api/post', { method: 'POST', body: JSON.stringify({ ...d, at: null }) }));
+    } catch (e) {
+      $('results').replaceChildren(el('li', { className: 'err', textContent: e.message }));
+    } finally {
+      state.busy = false;
+      $('post-now').textContent = 'Post now';
+      updateButtons();
+    }
+  };
+
+  $('schedule').onclick = async () => {
+    state.busy = true;
+    updateButtons();
+    try {
+      const res = await api('/api/schedule', { method: 'POST', body: JSON.stringify(draft()) });
+      showBanner(res.scheduler ? '' : 'Queued as ' + res.id + ', but the scheduler is off: run `social-poster run` to publish it.');
+      clearForm();
+      loadQueue();
+    } catch (e) {
+      showBanner('Not queued: ' + e.message);
+    } finally {
+      state.busy = false;
+      updateButtons();
+    }
+  };
+
+  function clearForm() {
+    for (const id of ['text', 'title', 'link', 'at', 'media-url']) $(id).value = '';
+    state.media = [];
+    renderMedia();
+    scheduleValidate();
+  }
+  $('clear').onclick = clearForm;
+
+  // ----- queue -----
+  const fmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+  async function loadQueue() {
+    let rows;
+    try { rows = await api('/api/queue'); } catch (e) { $('queue-note').textContent = e.message; return; }
+    const list = $('queue');
+    list.replaceChildren();
+    $('queue-note').textContent = rows.length ? '' : 'The queue is empty.';
+    // Newest scheduled first: what's coming and what just went out are on top.
+    for (const row of rows.slice().reverse()) {
+      const p = row.post;
+      const results = row.results || {};
+      const targets = p.to && p.to.length ? p.to : (Object.keys(results).length ? Object.keys(results) : ['all']);
+      const badges = targets.map((name) => {
+        const r = results[name];
+        if (r && r.status === 'published' && r.url) {
+          return el('a', { className: 'badge', href: r.url, target: '_blank', rel: 'noopener noreferrer', textContent: '✓ ' + name });
+        }
+        const label = r ? { published: '✓ ', failed: '✗ ', in_progress: '… ', unknown: '? ' }[r.status] + name : name;
+        const badge = el('span', { className: 'badge ' + (r ? r.status : ''), textContent: label });
+        if (r && r.status === 'failed') badge.title = r.error + ' (attempt ' + r.passes + ' of 3)';
+        if (r && r.status === 'unknown') badge.title = 'Interrupted while publishing: check the platform, then delete this entry from the state file to retry.';
+        return badge;
+      });
+      const when = p.at ? fmt.format(new Date(p.at)) : 'as soon as possible';
+      list.append(el('li', {}, [
+        el('div', { className: 'when', textContent: when + (row.due ? '' : ' · scheduled') + ' · ' + p.id }),
+        el('div', { className: 'text', textContent: p.title ? p.title + ' — ' + p.text : p.text }),
+        el('div', { className: 'badges' }, badges),
+      ]));
+    }
+  }
+  $('refresh').onclick = loadQueue;
+
+  // ----- start -----
+  async function start() {
+    if (!token) {
+      $('meta').textContent = '';
+      showBanner('No access token. Open the exact URL printed by `social-poster serve` in your terminal.');
+      return;
+    }
+    try {
+      const status = await api('/api/status');
+      status.configured.forEach((n) => state.selected.add(n));
+      renderPlatforms(status);
+      $('meta').textContent = status.config + ' · queue ' + status.queue + (status.scheduler ? ' · scheduler on' : ' · scheduler off');
+      loadQueue();
+      setInterval(loadQueue, 10000);
+    } catch (e) {
+      $('meta').textContent = '';
+      showBanner(e.message);
+    }
+  }
+  start();
+})();
+</script>
+</body>
+</html>

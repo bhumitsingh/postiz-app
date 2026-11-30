@@ -4,11 +4,11 @@ mod pipeline;
 mod platforms;
 mod post;
 mod queue;
+mod serve;
 
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use post::Post;
-use serde_json::json;
 use std::{path::PathBuf, process::ExitCode, time::Duration};
 use tokio::io::AsyncReadExt;
 
@@ -80,6 +80,25 @@ enum Command {
     },
     /// List configured and disabled platforms.
     Check,
+    /// Open a local web UI to compose, post and schedule. Also runs the queue.
+    Serve {
+        #[arg(long, default_value_t = 8787)]
+        port: u16,
+        #[arg(short, long, default_value = "posts.toml")]
+        queue: PathBuf,
+        /// Where published posts are recorded (default: <queue>.state.json).
+        #[arg(long)]
+        state: Option<PathBuf>,
+        /// Seconds between queue checks.
+        #[arg(long, default_value_t = 60)]
+        interval: u64,
+        /// Serve the UI without publishing due queue posts in the background.
+        #[arg(long)]
+        no_scheduler: bool,
+        /// Where files uploaded from the UI are stored.
+        #[arg(long, default_value = "media-uploads")]
+        media_dir: PathBuf,
+    },
 }
 
 #[tokio::main]
@@ -110,6 +129,33 @@ async fn run() -> Result<ExitCode> {
             for (name, reason) in &cfg.disabled {
                 println!("  - {name} (disabled: {reason})");
             }
+            Ok(ExitCode::SUCCESS)
+        }
+
+        Command::Serve {
+            port,
+            queue: queue_path,
+            state,
+            interval,
+            no_scheduler,
+            media_dir,
+        } => {
+            let opts = queue::Options {
+                state: state.unwrap_or_else(|| queue::default_state_path(&queue_path)),
+                queue: queue_path,
+                attempts: cli.attempts,
+                dry_run: false,
+            };
+            serve::run(serve::Settings {
+                cfg,
+                http,
+                queue: opts,
+                port,
+                interval: (!no_scheduler).then(|| Duration::from_secs(interval.max(5))),
+                media_dir,
+                config_path: cli.config,
+            })
+            .await?;
             Ok(ExitCode::SUCCESS)
         }
 
@@ -147,13 +193,7 @@ async fn run() -> Result<ExitCode> {
             let failed = outcomes.iter().filter(|o| o.result.is_err()).count();
 
             if json {
-                let rows: Vec<_> = outcomes
-                    .iter()
-                    .map(|o| match &o.result {
-                        Ok(p) => json!({ "platform": o.platform, "ok": true, "id": p.id, "url": p.url }),
-                        Err(e) => json!({ "platform": o.platform, "ok": false, "error": format!("{e:#}") }),
-                    })
-                    .collect();
+                let rows: Vec<_> = outcomes.iter().map(pipeline::Outcome::to_json).collect();
                 println!("{}", serde_json::to_string_pretty(&rows)?);
             } else {
                 for o in &outcomes {

@@ -29,20 +29,23 @@ struct QueueFile {
     post: Vec<QueuedPost>,
 }
 
-#[derive(Deserialize)]
+#[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct QueuedPost {
-    id: String,
+pub struct QueuedPost {
+    pub id: String,
     /// RFC 3339, e.g. 2026-12-01T09:00:00Z. Missing means "as soon as possible".
-    at: Option<DateTime<Utc>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub at: Option<DateTime<Utc>>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub to: Vec<String>,
     #[serde(default)]
-    to: Vec<String>,
-    #[serde(default)]
-    text: String,
-    title: Option<String>,
-    link: Option<String>,
-    #[serde(default)]
-    media: Vec<String>,
+    pub text: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub link: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub media: Vec<String>,
 }
 
 #[derive(Default, Serialize, Deserialize)]
@@ -100,17 +103,12 @@ pub async fn watch(cfg: &Config, http: &Client, opts: &Options, interval: Durati
 
 /// One pass over the queue. Returns how many platform publishes failed.
 pub async fn run_once(cfg: &Config, http: &Client, opts: &Options) -> Result<usize> {
-    let raw = std::fs::read_to_string(&opts.queue)
-        .with_context(|| format!("reading queue {}", opts.queue.display()))?;
-    let mut queue: QueueFile =
-        toml::from_str(&raw).with_context(|| format!("parsing {}", opts.queue.display()))?;
-    queue.post.sort_by_key(|p| p.at);
-
+    let queue = read_queue(&opts.queue)?;
     let mut state = load_state(&opts.state)?;
     let mut failures = 0;
     let now = Utc::now();
 
-    for item in &queue.post {
+    for item in &queue {
         if item.at.is_some_and(|at| at > now) {
             continue;
         }
@@ -204,14 +202,71 @@ pub async fn run_once(cfg: &Config, http: &Client, opts: &Options) -> Result<usi
     Ok(failures)
 }
 
-fn load_state(path: &Path) -> Result<State> {
-    let mut state: State = match std::fs::read_to_string(path) {
-        Ok(raw) => {
-            serde_json::from_str(&raw).with_context(|| format!("parsing {}", path.display()))?
-        }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => State::default(),
-        Err(e) => return Err(e).with_context(|| format!("reading {}", path.display())),
+/// The queue sorted by time. A missing file is an empty queue.
+pub fn read_queue(path: &Path) -> Result<Vec<QueuedPost>> {
+    let raw = match std::fs::read_to_string(path) {
+        Ok(raw) => raw,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(e).with_context(|| format!("reading queue {}", path.display())),
     };
+    let mut queue: QueueFile =
+        toml::from_str(&raw).with_context(|| format!("parsing {}", path.display()))?;
+    queue.post.sort_by_key(|p| p.at);
+    Ok(queue.post)
+}
+
+/// Adds a post at the end of the queue file. Appending text (rather than
+/// rewriting the file) keeps any comments and formatting the user wrote.
+pub fn append(path: &Path, item: &QueuedPost) -> Result<()> {
+    use std::io::Write;
+
+    if read_queue(path)?.iter().any(|p| p.id == item.id) {
+        anyhow::bail!("a queued post with id '{}' already exists", item.id);
+    }
+    let block = toml::to_string(&QueueFileOut { post: [item] })?;
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+        .with_context(|| format!("opening {}", path.display()))?;
+    write!(file, "\n{block}").with_context(|| format!("writing {}", path.display()))
+}
+
+#[derive(Serialize)]
+struct QueueFileOut<'a> {
+    post: [&'a QueuedPost; 1],
+}
+
+/// The queue with each post's per-platform results, for display. Read-only:
+/// unlike a pass, it never rewrites the state file.
+pub fn snapshot(opts: &Options) -> Result<serde_json::Value> {
+    let state = read_state(&opts.state)?;
+    let now = Utc::now();
+    let rows: Vec<_> = read_queue(&opts.queue)?
+        .iter()
+        .map(|p| {
+            serde_json::json!({
+                "post": p,
+                "due": p.at.map_or(true, |at| at <= now),
+                "results": state.posts.get(&p.id),
+            })
+        })
+        .collect();
+    Ok(serde_json::Value::from(rows))
+}
+
+fn read_state(path: &Path) -> Result<State> {
+    match std::fs::read_to_string(path) {
+        Ok(raw) => {
+            serde_json::from_str(&raw).with_context(|| format!("parsing {}", path.display()))
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(State::default()),
+        Err(e) => Err(e).with_context(|| format!("reading {}", path.display())),
+    }
+}
+
+fn load_state(path: &Path) -> Result<State> {
+    let mut state = read_state(path)?;
     let mut interrupted = false;
     for (id, entries) in state.posts.iter_mut() {
         for (platform, entry) in entries.iter_mut() {

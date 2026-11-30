@@ -47,7 +47,7 @@ impl Platform for Reddit {
 
     fn validate(&self, post: &Post) -> Result<()> {
         let Some(title) = &post.title else {
-            bail!("reddit: a title is required (--title, or `title` in the queue)");
+            bail!("reddit: a title is required");
         };
         check_len("reddit", "title", title, 300)?;
         check_len("reddit", "text", &post.text, 40_000)?;
