@@ -94,6 +94,9 @@ pub fn str_at<'a>(v: &'a Value, pointer: &str) -> Option<&'a str> {
 /// limits (429), 503, and connection errors before the request was sent. A
 /// timeout or a 500 may already have published, so retrying could double post.
 fn retry_delay(err: &anyhow::Error) -> Option<Duration> {
+    if maybe_posted(err) {
+        return None;
+    }
     for cause in err.chain() {
         if let Some(http) = cause.downcast_ref::<HttpError>() {
             return matches!(http.status, 429 | 503).then(|| http.retry_after.unwrap_or_default());
@@ -103,6 +106,70 @@ fn retry_delay(err: &anyhow::Error) -> Option<Duration> {
         }
     }
     None
+}
+
+/// The request that creates a post failed in a way that doesn't say whether
+/// the post exists: a timeout, a 5xx, an unreadable success, or a thread that
+/// stopped partway. Never retried automatically, so it can't double post.
+#[derive(Debug)]
+pub struct MaybePosted(pub String);
+
+impl fmt::Display for MaybePosted {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for MaybePosted {}
+
+pub fn maybe_posted(err: &anyhow::Error) -> bool {
+    // Not `chain()`: it yields anyhow's context wrappers, not the context
+    // values. `downcast_ref` looks through every layer of context.
+    err.downcast_ref::<MaybePosted>().is_some()
+}
+
+/// Sends the request that creates the post itself. Failures that might
+/// still have created it are marked [`MaybePosted`].
+pub async fn create_json(req: RequestBuilder) -> Result<Value> {
+    send_json(req).await.map_err(creation_failed)
+}
+
+/// Marks a failed create request [`MaybePosted`] unless the failure proves
+/// nothing was created: a 4xx, a 503, or no connection at all.
+pub fn creation_failed(err: anyhow::Error) -> anyhow::Error {
+    let certain = err.chain().any(|c| {
+        c.downcast_ref::<HttpError>()
+            .is_some_and(|h| h.status < 500 || h.status == 503)
+            || c.downcast_ref::<reqwest::Error>()
+                .is_some_and(|r| r.is_connect())
+    });
+    if certain {
+        err
+    } else {
+        err.context(MaybePosted(
+            "the platform may have published it anyway; check before retrying".into(),
+        ))
+    }
+}
+
+/// An id from a create response. If it's missing the post may still exist.
+pub fn created_id(v: &Value, pointer: &str) -> Result<String> {
+    id_at(v, pointer).map_err(|e| {
+        e.context(MaybePosted(
+            "the platform accepted the post but its answer was unexpected; check before retrying"
+                .into(),
+        ))
+    })
+}
+
+/// For a thread where part `done + 1` failed after the first parts went out.
+pub fn partly_posted(err: anyhow::Error, done: usize, total: usize) -> anyhow::Error {
+    if done == 0 {
+        return err;
+    }
+    err.context(MaybePosted(format!(
+        "the thread stopped after {done} of {total} parts; the first part is live, so it won't be posted again"
+    )))
 }
 
 pub async fn with_retry<T, F, Fut>(label: &str, attempts: u32, mut op: F) -> Result<T>
@@ -157,6 +224,21 @@ mod tests {
             retry_delay(&http(429).context("x: posting")),
             Some(Duration::from_secs(7))
         );
+    }
+
+    #[test]
+    fn maybe_posted_errors_are_never_retried() {
+        let err = http(503).context(MaybePosted("x".into()));
+        assert_eq!(retry_delay(&err), None);
+        assert!(maybe_posted(&partly_posted(http(429), 1, 3)));
+        assert!(!maybe_posted(&partly_posted(http(429), 0, 3)));
+        // Found under further context, as when a thread part is labelled.
+        let nested = partly_posted(http(500), 2, 3).context("posting part 3 of 3");
+        assert!(maybe_posted(&nested));
+        assert_eq!(retry_delay(&nested), None);
+        assert!(maybe_posted(&creation_failed(http(500).context("x"))));
+        assert!(!maybe_posted(&creation_failed(http(400))));
+        assert!(!maybe_posted(&creation_failed(http(503))));
     }
 
     #[test]

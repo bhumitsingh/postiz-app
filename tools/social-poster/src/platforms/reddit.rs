@@ -1,12 +1,12 @@
-use super::{check_len, reject_video, require_public_urls, Platform, Published};
+use super::{base_or, check_len, reject_video, require_public_urls, Ctx, Platform, Published};
 use crate::{
     config::RedditConfig,
-    http::{id_at, send_json, str_at},
+    http::{create_json, created_id, id_at, send_json, str_at},
     post::Post,
 };
 use anyhow::{bail, Result};
 use async_trait::async_trait;
-use reqwest::{header::USER_AGENT, Client};
+use reqwest::header::USER_AGENT;
 
 pub struct Reddit(pub RedditConfig);
 
@@ -20,6 +20,10 @@ impl Reddit {
                 self.0.username
             )
         })
+    }
+
+    fn api(&self) -> &str {
+        base_or(&self.0.api_base, "https://oauth.reddit.com")
     }
 
     fn subreddit(&self) -> &str {
@@ -37,6 +41,30 @@ impl Reddit {
             .as_deref()
             .or_else(|| post.media.first().and_then(|m| m.public_url()))
     }
+
+    async fn login(&self, ctx: &Ctx, ua: &str) -> Result<String> {
+        let auth = base_or(&self.0.auth_base, "https://www.reddit.com");
+        let v = send_json(
+            ctx.http
+                .post(format!("{auth}/api/v1/access_token"))
+                .header(USER_AGENT, ua)
+                .basic_auth(&self.0.client_id, Some(&self.0.client_secret))
+                .form(&[
+                    ("grant_type", "password"),
+                    ("username", self.0.username.as_str()),
+                    ("password", self.0.password.as_str()),
+                ]),
+        )
+        .await?;
+        // A bad password is a 200 with an `error` field.
+        match str_at(&v, "/access_token") {
+            Some(token) => Ok(token.to_string()),
+            None => bail!(
+                "reddit login failed: {}",
+                str_at(&v, "/error").unwrap_or("no token returned")
+            ),
+        }
+    }
 }
 
 #[async_trait]
@@ -50,7 +78,7 @@ impl Platform for Reddit {
             bail!("reddit: a title is required");
         };
         check_len("reddit", "title", title, 300)?;
-        check_len("reddit", "text", &post.text, 40_000)?;
+        check_len("reddit", "text", post.text("reddit"), 40_000)?;
         reject_video("reddit", post)?;
         require_public_urls("reddit", post)?;
         if post.media.len() > 1 && post.link.is_none() {
@@ -59,27 +87,18 @@ impl Platform for Reddit {
         Ok(())
     }
 
-    async fn publish(&self, http: &Client, post: &Post) -> Result<Published> {
-        let ua = self.user_agent();
+    fn preview(&self, post: &Post) -> Vec<String> {
+        let title = post.title.as_deref().unwrap_or("(no title)");
+        // A link post has no body on Reddit: the text isn't sent.
+        match self.link_target(post) {
+            Some(url) => vec![format!("{title}\n\n[link post: {url}]")],
+            None => vec![format!("{title}\n\n{}", post.text("reddit"))],
+        }
+    }
 
-        let auth = send_json(
-            http.post("https://www.reddit.com/api/v1/access_token")
-                .header(USER_AGENT, &ua)
-                .basic_auth(&self.0.client_id, Some(&self.0.client_secret))
-                .form(&[
-                    ("grant_type", "password"),
-                    ("username", self.0.username.as_str()),
-                    ("password", self.0.password.as_str()),
-                ]),
-        )
-        .await?;
-        // A bad password is a 200 with an `error` field.
-        let Some(token) = str_at(&auth, "/access_token") else {
-            bail!(
-                "reddit login failed: {}",
-                str_at(&auth, "/error").unwrap_or("no token returned")
-            );
-        };
+    async fn publish(&self, ctx: &Ctx, post: &Post) -> Result<Published> {
+        let ua = self.user_agent();
+        let token = self.login(ctx, &ua).await?;
 
         let title = post.title.as_deref().unwrap_or_default();
         let mut form = vec![
@@ -90,13 +109,14 @@ impl Platform for Reddit {
         ];
         match self.link_target(post) {
             Some(url) => form.extend([("kind", "link"), ("url", url)]),
-            None => form.extend([("kind", "self"), ("text", post.text.as_str())]),
+            None => form.extend([("kind", "self"), ("text", post.text("reddit"))]),
         }
 
-        let v = send_json(
-            http.post("https://oauth.reddit.com/api/submit")
+        let v = create_json(
+            ctx.http
+                .post(format!("{}/api/submit", self.api()))
                 .header(USER_AGENT, &ua)
-                .bearer_auth(token)
+                .bearer_auth(&token)
                 .form(&form),
         )
         .await?;
@@ -121,8 +141,25 @@ impl Platform for Reddit {
         }
 
         Ok(Published {
-            id: id_at(&v, "/json/data/name").or_else(|_| id_at(&v, "/json/data/id"))?,
+            id: id_at(&v, "/json/data/name").or_else(|_| created_id(&v, "/json/data/id"))?,
             url: str_at(&v, "/json/data/url").map(str::to_string),
         })
+    }
+
+    async fn verify(&self, ctx: &Ctx) -> Result<String> {
+        let ua = self.user_agent();
+        let token = self.login(ctx, &ua).await?;
+        let v = send_json(
+            ctx.http
+                .get(format!("{}/api/v1/me", self.api()))
+                .header(USER_AGENT, &ua)
+                .bearer_auth(&token),
+        )
+        .await?;
+        Ok(format!(
+            "u/{} → r/{}",
+            id_at(&v, "/name")?,
+            self.subreddit()
+        ))
     }
 }

@@ -7,155 +7,389 @@
 <style>
   :root {
     --bg: #f6f6f4; --panel: #ffffff; --text: #1c1c1a; --muted: #6b6b66; --line: #e3e2dd;
-    --accent: #2f5bea; --accent-text: #ffffff; --ok: #1f7a46; --ok-bg: #e5f4ea;
+    --accent: #2f5bea; --accent-soft: #e8edfd; --accent-text: #ffffff; --ok: #1f7a46; --ok-bg: #e5f4ea;
     --bad: #b42318; --bad-bg: #fdecea; --warn: #8a5a00; --warn-bg: #fdf3dc; --chip: #efeeea;
-    --radius: 10px; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --radius: 12px; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.05);
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #141413; --panel: #1d1d1b; --text: #ecebe6; --muted: #9b9a93; --line: #31302c;
-      --accent: #6d8dff; --accent-text: #0e0e0d; --ok: #6fd39a; --ok-bg: #16301f;
+      --accent: #6d8dff; --accent-soft: #232a45; --accent-text: #0e0e0d; --ok: #6fd39a; --ok-bg: #16301f;
       --bad: #ff8f84; --bad-bg: #3a1a17; --warn: #f2c25b; --warn-bg: #352a10; --chip: #2a2926;
+      --shadow: none;
     }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text);
     font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  header { display: flex; align-items: baseline; gap: 12px; padding: 18px 24px 6px; flex-wrap: wrap; }
-  header h1 { font-size: 18px; margin: 0; letter-spacing: -0.01em; }
-  header .meta { color: var(--muted); font-size: 13px; }
-  main { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; padding: 12px 24px 32px; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 12px 16px 24px; } header { padding: 16px 16px 4px; } }
-  section { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; min-width: 0; }
-  section + section { margin-top: 18px; }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
-  label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
-  label .hint { font-weight: 400; color: var(--muted); }
-  input[type=text], input[type=url], input[type=datetime-local], textarea {
+  a { color: var(--accent); }
+
+  /* ----- header and tabs ----- */
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .bar { display: flex; align-items: center; gap: 16px; padding: 12px 24px; max-width: 1320px; margin: 0 auto; flex-wrap: wrap; }
+  .brand { font-weight: 700; font-size: 17px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 8px; }
+  .brand .logo { width: 24px; height: 24px; border-radius: 7px; background: var(--accent); color: var(--accent-text);
+    display: grid; place-items: center; font-size: 12px; }
+  nav { display: flex; gap: 4px; background: var(--chip); border-radius: 10px; padding: 3px; }
+  nav button { border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600;
+    padding: 6px 14px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  nav button[aria-selected=true] { background: var(--panel); color: var(--text); box-shadow: var(--shadow); }
+  nav .count { background: var(--accent); color: var(--accent-text); border-radius: 999px; font-size: 11px; padding: 0 6px; min-width: 18px; text-align: center; }
+  nav .count.attn { background: var(--bad); color: #fff; }
+  .bar .spacer { flex: 1; }
+  .pill { font-size: 12px; border-radius: 999px; padding: 3px 10px; background: var(--chip); color: var(--muted); white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 6px; }
+  .pill.ok { background: var(--ok-bg); color: var(--ok); }
+  .pill.bad { background: var(--bad-bg); color: var(--bad); }
+  .pill.warn { background: var(--warn-bg); color: var(--warn); }
+
+  .page { max-width: 1320px; margin: 0 auto; padding: 18px 24px 40px; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 960px) {
+    .grid2 { grid-template-columns: 1fr; }
+    .page { padding: 14px 16px 32px; }
+    .bar { padding: 10px 16px; gap: 10px; }
+  }
+  section.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; min-width: 0; box-shadow: var(--shadow); }
+  section.card + section.card { margin-top: 18px; }
+  .sticky { position: sticky; top: 76px; }
+  @media (max-width: 960px) { .sticky { position: static; } }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0; font-weight: 600; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .toolbar .group { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+
+  /* ----- forms ----- */
+  label, .label { display: block; font-size: 13px; font-weight: 600; margin: 16px 0 6px; }
+  .hint { font-weight: 400; color: var(--muted); font-size: 13px; }
+  .help { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  input[type=text], input[type=url], input[type=password], input[type=number], input[type=datetime-local], textarea, select {
     width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px;
     background: var(--bg); color: var(--text); font: inherit; }
-  textarea { min-height: 140px; resize: vertical; }
-  input:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .count { float: right; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip { border: 1px solid var(--line); background: var(--chip); color: var(--muted); border-radius: 999px;
-    padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
-  .chip[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
-  .chip:disabled { opacity: 0.45; cursor: not-allowed; text-decoration: line-through; }
-  .row { display: flex; gap: 8px; }
-  .row > input { flex: 1; min-width: 0; }
+  textarea { min-height: 150px; resize: vertical; }
+  textarea.small { min-height: 70px; }
+  input:focus, textarea:focus, select:focus, button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row > input { flex: 1 1 160px; min-width: 0; }
+  .check { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; font-weight: 400; }
+  .check input { width: 16px; height: 16px; accent-color: var(--accent); flex: none; }
+  details.fold { margin-top: 14px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+  details.fold summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+  details.fold[open] summary { margin-bottom: 4px; }
+  details.fold .label:first-of-type { margin-top: 8px; }
+
   button.btn { border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 8px;
     padding: 9px 14px; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  button.btn.sm { padding: 5px 10px; font-size: 13px; }
   button.btn:hover:not(:disabled) { border-color: var(--muted); }
   button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  button.primary:hover:not(:disabled) { border-color: var(--accent); filter: brightness(1.05); }
   button.btn:disabled { opacity: 0.5; cursor: not-allowed; }
-  .media { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
-  .media li { display: flex; align-items: center; gap: 8px; background: var(--bg); border: 1px solid var(--line);
-    border-radius: 8px; padding: 6px 6px 6px 10px; font-family: var(--mono); font-size: 12px; }
-  .media li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .media li button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 16px; padding: 0 6px; }
-  .status { margin-top: 16px; border-radius: 8px; padding: 10px 12px; font-size: 13px; }
-  .status.ok { background: var(--ok-bg); color: var(--ok); }
-  .status.bad { background: var(--bad-bg); color: var(--bad); }
-  .status ul { margin: 0; padding-left: 18px; }
-  .actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; align-items: center; }
+  .link-btn { background: none; border: 0; color: var(--accent); font: inherit; font-size: 13px; cursor: pointer; padding: 0; font-weight: 500; }
+  .link-btn.danger { color: var(--bad); }
+  .link-btn:disabled { color: var(--muted); cursor: default; }
+
+  /* ----- compose ----- */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .chip { border: 1px solid var(--line); background: var(--chip); color: var(--muted); border-radius: 999px;
+    padding: 4px 12px 4px 5px; font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+  .chip[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+  .chip:disabled { opacity: 0.5; cursor: not-allowed; }
+  .avatar { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+    font-size: 11px; font-weight: 700; flex: none; position: relative; }
+  .avatar.lg { width: 34px; height: 34px; font-size: 15px; }
+  .avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+  .avatar .health { position: absolute; right: -2px; bottom: -2px; width: 9px; height: 9px; border-radius: 50%;
+    border: 2px solid var(--panel); background: var(--muted); }
+  .avatar .health.ok { background: #2fbf71; }
+  .avatar .health.bad { background: #ef4444; }
+  .counter { float: right; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .quick { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+
+  .drop { margin-top: 8px; border: 1.5px dashed var(--line); border-radius: 10px; padding: 14px; text-align: center;
+    color: var(--muted); font-size: 13px; transition: border-color .15s, background .15s; }
+  .drop.over { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+  .media { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+  .media li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 10px; align-items: center;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 6px; }
+  .thumb { width: 56px; height: 56px; border-radius: 7px; background: var(--chip); object-fit: cover; display: grid;
+    place-items: center; color: var(--muted); font-size: 11px; overflow: hidden; }
+  .media .src { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .media input { margin-top: 4px; padding: 6px 9px; font-size: 13px; }
+  .media .tools { display: flex; flex-direction: column; gap: 2px; }
+  .media .tools button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 14px; padding: 2px 6px; border-radius: 4px; }
+  .media .tools button:hover:not(:disabled) { background: var(--chip); color: var(--text); }
+  .media .tools button:disabled { opacity: .3; cursor: default; }
+
+  .summary { margin-top: 16px; border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+  .summary.ok { background: var(--ok-bg); color: var(--ok); }
+  .summary.bad { background: var(--bad-bg); color: var(--bad); }
+  .summary ul { margin: 4px 0 0; padding-left: 18px; }
+  .editing { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--warn-bg);
+    color: var(--warn); border-radius: 8px; padding: 8px 12px; font-size: 13px; margin-bottom: 12px; }
+  .actions { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; align-items: center; }
   .actions .spacer { flex: 1; }
-  .preview { white-space: pre-wrap; word-break: break-word; background: var(--bg); border: 1px dashed var(--line);
-    border-radius: 8px; padding: 10px 12px; font-size: 14px; min-height: 42px; }
-  .results { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
-  .results li { display: grid; grid-template-columns: 22px 90px minmax(0, 1fr); gap: 6px; align-items: baseline; font-size: 14px; }
-  .results li.empty, .results li.err { display: block; }
-  .results .err { color: var(--bad); word-break: break-word; }
-  .results a, .queue a { color: var(--accent); word-break: break-all; }
-  .empty { color: var(--muted); font-size: 14px; }
-  .queue { list-style: none; padding: 0; margin: 0; }
-  .queue li { border-top: 1px solid var(--line); padding: 12px 0; }
-  .queue li:first-child { border-top: 0; padding-top: 0; }
-  .queue .when { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .queue .text { margin: 3px 0 8px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box;
-    -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
+  .kbd { font-size: 12px; color: var(--muted); }
+  kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; }
+
+  /* ----- preview ----- */
+  .ptabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .ptab { border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 8px; padding: 4px 10px 4px 5px;
+    font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .ptab[aria-selected=true] { border-color: var(--accent); background: var(--accent-soft); }
+  .ptab .mark { font-size: 12px; }
+  .ptab .mark.ok { color: var(--ok); }
+  .ptab .mark.bad { color: var(--bad); }
+  .post { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--bg); }
+  .thread .post:not(:last-child) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+  .thread .post:not(:first-child) { border-top-left-radius: 0; border-top-right-radius: 0; border-top-style: dashed; }
+  .post .who { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 6px; }
+  .post .who strong { font-weight: 600; }
+  .post .who .muted { color: var(--muted); }
+  .post .body { white-space: pre-wrap; word-break: break-word; font-size: 14px; }
+  .post .strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; margin-top: 10px; }
+  .post .strip .thumb { width: 100%; height: 70px; }
+  .post .foot { margin-top: 8px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+  .problem { margin-top: 10px; background: var(--bad-bg); color: var(--bad); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+  .empty { color: var(--muted); font-size: 14px; margin: 0; }
+  .empty-state { text-align: center; padding: 28px 12px; color: var(--muted); }
+  .empty-state strong { display: block; color: var(--text); font-size: 15px; margin-bottom: 4px; }
+
+  .results { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .results li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; align-items: start; font-size: 14px;
+    padding: 8px 10px; border-radius: 8px; background: var(--bg); }
+  .results li.empty { display: block; background: none; padding: 0; }
+  .results .name { font-weight: 600; }
+  .results .err { color: var(--bad); word-break: break-word; font-size: 13px; }
+  .results a { word-break: break-all; font-size: 13px; }
+  .progress { height: 4px; border-radius: 4px; background: var(--chip); overflow: hidden; margin-top: 8px; }
+  .progress span { display: block; height: 100%; width: 35%; background: var(--accent); border-radius: 4px; animation: slide 1.1s ease-in-out infinite; }
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+  @media (prefers-reduced-motion: reduce) { .progress span { animation: none; width: 100%; opacity: .5; } }
+
+  /* ----- queue ----- */
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+  @media (max-width: 640px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .stat { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 10px 12px; text-align: left;
+    font: inherit; color: var(--text); cursor: pointer; }
+  .stat[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); }
+  .stat .n { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat .l { font-size: 12px; color: var(--muted); }
+  .stat.attn .n { color: var(--bad); }
+  .queue { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  .queue > li { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--panel); }
+  .queue .when { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .queue .when strong { color: var(--text); font-weight: 600; }
+  .queue .text { margin: 6px 0 10px; word-break: break-word; white-space: pre-wrap; }
+  .queue .text.clamp { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+  .queue .foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .queue .tools { display: flex; gap: 14px; }
+  .queue details { margin-top: 10px; font-size: 13px; }
+  .queue details summary { cursor: pointer; color: var(--muted); }
+  .queue dl { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 4px 12px; margin: 8px 0 0; }
+  .queue dt { color: var(--muted); }
+  .queue dd { margin: 0; word-break: break-word; white-space: pre-wrap; }
+  .queue dd .err { color: var(--bad); }
   .badges { display: flex; flex-wrap: wrap; gap: 6px; }
   .badge { font-size: 12px; border-radius: 6px; padding: 2px 8px; background: var(--chip); color: var(--muted); text-decoration: none; }
-  a.badge { color: var(--ok); background: var(--ok-bg); }
-  .badge.published { color: var(--ok); background: var(--ok-bg); }
+  a.badge, .badge.published { color: var(--ok); background: var(--ok-bg); }
   .badge.failed { color: var(--bad); background: var(--bad-bg); }
   .badge.unknown, .badge.in_progress { color: var(--warn); background: var(--warn-bg); }
-  .banner { margin: 0 24px; padding: 12px 14px; border-radius: 8px; background: var(--bad-bg); color: var(--bad); font-size: 14px; }
-  @media (max-width: 900px) { .banner { margin: 0 16px; } }
-  .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-  .toolbar h2 { margin: 0; }
-  .link-btn { background: none; border: 0; color: var(--accent); font: inherit; font-size: 13px; cursor: pointer; padding: 0; }
+
+  /* ----- accounts ----- */
+  .accounts { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; align-items: start; }
+  .account { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); min-width: 0; }
+  .account.open { grid-column: 1 / -1; border-color: var(--accent); }
+  .account .head { display: flex; align-items: center; gap: 12px; }
+  .account .head .name { font-weight: 650; }
+  .account .head .sub { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .account .head .sub.bad { color: var(--bad); white-space: normal; word-break: break-word; }
+  .account .head .grow { flex: 1; min-width: 0; }
+  .account > .tools { display: flex; gap: 14px; margin-top: 12px; }
+  .account form { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 4px; }
+  .account .intro { font-size: 13px; color: var(--muted); background: var(--bg); border-radius: 8px; padding: 10px 12px; margin-top: 12px; }
+  .guide { margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+  .guide summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+  .guide ol { margin: 10px 0 4px; padding-left: 22px; font-size: 13px; line-height: 1.55; }
+  .guide li { margin-bottom: 8px; }
+  .guide li::marker { color: var(--accent); font-weight: 650; }
+  .guide a { word-break: break-all; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0 18px; }
+  .secret { position: relative; }
+  .secret input { padding-right: 56px; }
+  .secret button { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); }
+  .tag { font-size: 11px; font-weight: 500; border-radius: 4px; padding: 1px 6px; background: var(--chip); color: var(--muted); margin-left: 6px; }
+  .tag.ok { background: var(--ok-bg); color: var(--ok); }
+  .note { font-size: 13px; color: var(--muted); margin: 0 0 16px; }
+  .note code { font-family: var(--mono); font-size: 12px; }
+
+  /* ----- feedback ----- */
+  .banner { padding: 12px 14px; border-radius: 8px; background: var(--bad-bg); color: var(--bad); font-size: 14px; margin-bottom: 16px; }
+  .toasts { position: fixed; right: 18px; bottom: 18px; display: grid; gap: 8px; z-index: 20; max-width: min(420px, calc(100vw - 36px)); }
+  .toast { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px;
+    padding: 10px 12px; font-size: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.12); display: flex; gap: 10px; align-items: start;
+    animation: pop .18s ease-out; word-break: break-word; white-space: pre-line; }
+  .toast.ok { border-left-color: var(--ok); }
+  .toast.bad { border-left-color: var(--bad); }
+  .toast.warn { border-left-color: var(--warn); }
+  .toast span { flex: 1; }
+  .toast button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; padding: 0; }
+  @keyframes pop { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+  .login { max-width: 380px; margin: 10vh auto 0; }
+  .login p { color: var(--muted); font-size: 14px; margin: 6px 0 0; }
+  .login .err { color: var(--bad); }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <header>
-  <h1>social-poster</h1>
-  <span class="meta" id="meta">connecting…</span>
+  <div class="bar">
+    <div class="brand"><span class="logo" aria-hidden="true">sp</span>social-poster</div>
+    <nav role="tablist" aria-label="Sections">
+      <button role="tab" id="tab-compose" aria-controls="view-compose" aria-selected="true" data-view="compose">Compose</button>
+      <button role="tab" id="tab-queue" aria-controls="view-queue" aria-selected="false" data-view="queue">Queue <span class="count" id="queue-count" hidden></span></button>
+      <button role="tab" id="tab-accounts" aria-controls="view-accounts" aria-selected="false" data-view="accounts">Accounts <span class="count attn" id="accounts-count" hidden></span></button>
+    </nav>
+    <span class="spacer"></span>
+    <span class="pill" id="scheduler-pill" hidden></span>
+    <span class="pill" id="connected-pill" hidden></span>
+  </div>
 </header>
-<div class="banner" id="banner" hidden></div>
 
-<main>
-  <div>
-    <section aria-labelledby="compose-h">
-      <h2 id="compose-h">Compose</h2>
+<div class="page">
+  <div class="banner" id="banner" hidden></div>
 
-      <label>Platforms</label>
-      <div class="chips" id="platforms"></div>
+  <section class="card login" id="login" hidden aria-labelledby="login-h">
+    <h2 id="login-h">Log in</h2>
+    <p>This page can post to all your accounts. Enter the password set in <code>SOCIAL_POSTER_PASSWORD</code>, or open the link printed by <code>social-poster serve</code>.</p>
+    <form id="login-form">
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <p class="err" id="login-error" hidden></p>
+      <div class="actions"><button class="btn primary" type="submit">Log in</button></div>
+    </form>
+  </section>
 
-      <label for="title">Title <span class="hint">· required by Reddit, bold on Discord</span></label>
-      <input id="title" type="text" autocomplete="off">
+  <!-- ===================== Compose ===================== -->
+  <div id="view-compose" role="tabpanel" aria-labelledby="tab-compose">
+    <div class="grid2">
+      <div>
+        <section class="card" aria-labelledby="compose-h">
+          <div class="editing" id="editing" hidden>
+            <span id="editing-text"></span>
+            <button class="link-btn" id="cancel-edit" type="button">Stop editing</button>
+          </div>
+          <div class="toolbar">
+            <h2 id="compose-h">Compose</h2>
+            <div class="group">
+              <span class="kbd" id="draft-note" hidden>Draft saved in this browser</span>
+              <button class="link-btn" id="clear" type="button">Clear</button>
+            </div>
+          </div>
 
-      <label for="text">Text <span class="count" id="count">0</span></label>
-      <textarea id="text" placeholder="What do you want to say?"></textarea>
+          <div class="toolbar" style="margin: 0 0 8px">
+            <span class="label" style="margin: 0">Post to</span>
+            <div class="group">
+              <button class="link-btn" id="select-all" type="button">All</button>
+              <button class="link-btn" id="select-none" type="button">None</button>
+              <button class="link-btn" id="test" type="button">Test connections</button>
+            </div>
+          </div>
+          <div class="chips" id="platforms"></div>
 
-      <label for="link">Link <span class="hint">· a link post on Facebook and Reddit, added to the text elsewhere</span></label>
-      <input id="link" type="url" placeholder="https://" autocomplete="off">
+          <label for="title">Title <span class="hint">· required by Reddit, shown in bold on Discord</span></label>
+          <input id="title" type="text" autocomplete="off">
 
-      <label for="media-url">Media <span class="hint">· Instagram, Facebook and Reddit need public URLs</span></label>
-      <div class="row">
-        <input id="media-url" type="url" placeholder="https://…/image.jpg">
-        <button class="btn" id="add-url" type="button">Add URL</button>
-        <button class="btn" id="upload-btn" type="button">Upload…</button>
-        <input id="upload" type="file" accept="image/*,video/*" multiple hidden>
+          <label for="text">Text <span class="counter" id="count">0 characters</span></label>
+          <textarea id="text" placeholder="What do you want to say?"></textarea>
+          <label class="check"><input id="thread" type="checkbox"> Split text that's too long into a numbered thread on X, Bluesky and Mastodon</label>
+
+          <details class="fold" id="overrides-box">
+            <summary>Different text per platform <span class="hint" id="overrides-count"></span></summary>
+            <div id="overrides"></div>
+          </details>
+
+          <label for="link">Link <span class="hint">· a link post on Facebook and Reddit, a preview card on Bluesky, added to the text elsewhere</span></label>
+          <input id="link" type="url" placeholder="https://" autocomplete="off">
+
+          <label for="media-url">Images and video <span class="hint">· Instagram and Reddit need public URLs</span></label>
+          <div class="row">
+            <input id="media-url" type="url" placeholder="https://…/image.jpg">
+            <button class="btn" id="add-url" type="button">Add URL</button>
+          </div>
+          <div class="drop" id="drop">
+            Drop files here, paste an image, or <button class="link-btn" id="upload-btn" type="button">choose files</button>
+            <input id="upload" type="file" accept="image/*,video/*" multiple hidden>
+            <div class="progress" id="upload-progress" hidden><span></span></div>
+          </div>
+          <ul class="media" id="media"></ul>
+
+          <label for="at">When</label>
+          <input id="at" type="datetime-local">
+          <div class="quick">
+            <button class="btn sm" type="button" data-when="1h">In 1 hour</button>
+            <button class="btn sm" type="button" data-when="evening">18:00</button>
+            <button class="btn sm" type="button" data-when="tomorrow">Tomorrow 09:00</button>
+            <button class="btn sm" type="button" data-when="monday">Monday 09:00</button>
+            <button class="btn sm" type="button" data-when="">Next pass</button>
+          </div>
+          <p class="help" id="at-help"></p>
+
+          <div class="summary" id="summary" hidden></div>
+
+          <div class="actions">
+            <button class="btn primary" id="post-now" type="button" disabled>Post now</button>
+            <button class="btn" id="schedule" type="button" disabled>Add to queue</button>
+            <span class="spacer"></span>
+            <span class="kbd"><kbd>Ctrl</kbd> <kbd>Enter</kbd> adds to the queue</span>
+          </div>
+        </section>
       </div>
-      <ul class="media" id="media"></ul>
 
-      <div class="status" id="status" hidden></div>
+      <div class="sticky">
+        <section class="card" aria-labelledby="preview-h">
+          <div class="toolbar"><h2 id="preview-h">Preview</h2><span class="hint" id="preview-note"></span></div>
+          <div class="ptabs" id="ptabs" role="tablist" aria-label="Platform previews"></div>
+          <div id="preview"></div>
+        </section>
 
-      <label for="at">Schedule for <span class="hint">· empty means the next scheduler pass</span></label>
-      <input id="at" type="datetime-local">
-
-      <div class="actions">
-        <button class="btn primary" id="post-now" type="button" disabled>Post now</button>
-        <button class="btn" id="schedule" type="button" disabled>Add to queue</button>
-        <span class="spacer"></span>
-        <button class="link-btn" id="clear" type="button">Clear</button>
+        <section class="card" aria-labelledby="results-h">
+          <div class="toolbar"><h2 id="results-h">Last post</h2><span class="hint" id="results-when"></span></div>
+          <ul class="results" id="results"><li class="empty">Nothing posted from this page yet.</li></ul>
+        </section>
       </div>
-    </section>
-
-    <section aria-labelledby="preview-h">
-      <h2 id="preview-h">Preview</h2>
-      <div class="preview" id="preview"></div>
-    </section>
+    </div>
   </div>
 
-  <div>
-    <section aria-labelledby="results-h">
-      <h2 id="results-h">Last run</h2>
-      <ul class="results" id="results"><li class="empty">Nothing posted yet in this session.</li></ul>
-    </section>
-
-    <section aria-labelledby="queue-h">
+  <!-- ===================== Queue ===================== -->
+  <div id="view-queue" role="tabpanel" aria-labelledby="tab-queue" hidden>
+    <div class="stats" id="stats"></div>
+    <section class="card" aria-labelledby="queue-h">
       <div class="toolbar">
         <h2 id="queue-h">Queue</h2>
-        <button class="link-btn" id="refresh" type="button">Refresh</button>
+        <div class="group">
+          <span class="hint" id="queue-file"></span>
+          <button class="link-btn" id="refresh" type="button">Refresh</button>
+        </div>
       </div>
-      <p class="empty" id="queue-note"></p>
       <ul class="queue" id="queue"></ul>
+      <div class="empty-state" id="queue-empty" hidden></div>
     </section>
   </div>
-</main>
+
+  <!-- ===================== Accounts ===================== -->
+  <div id="view-accounts" role="tabpanel" aria-labelledby="tab-accounts" hidden>
+    <div class="toolbar">
+      <h2>Accounts</h2>
+      <div class="group"><button class="btn sm" id="test-all" type="button">Test all connections</button></div>
+    </div>
+    <p class="note" id="accounts-note"></p>
+    <div class="accounts" id="accounts"></div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
 
 <script>
 (() => {
@@ -175,172 +409,513 @@
   const $ = (id) => document.getElementById(id);
   const el = (tag, props = {}, children = []) => {
     const node = Object.assign(document.createElement(tag), props);
-    for (const c of [].concat(children)) node.append(c);
+    for (const c of [].concat(children)) if (c !== null && c !== undefined && c !== false) node.append(c);
     return node;
   };
+  // The draft is kept in this browser so a reload doesn't lose it. Never
+  // anything secret: account keys only ever go to the server.
+  const store = {
+    get(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (_) { return null; } },
+    set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {} },
+    drop(key) { try { localStorage.removeItem(key); } catch (_) {} },
+  };
 
-  const state = { platforms: [], selected: new Set(), media: [], ok: false, busy: false };
+  // URLs from platform APIs or the user: only ever link to or load http(s).
+  const safeUrl = (u) => (typeof u === 'string' && /^https?:\/\//i.test(u) ? u : null);
+  const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
+
+  // A color per platform for its avatar: just distinct, not brand colors.
+  const COLORS = { x: '#27272a', facebook: '#3b63c4', instagram: '#b8457a', reddit: '#d4561f', discord: '#5865c8',
+    telegram: '#2a8bc2', mastodon: '#5b4fc4', bluesky: '#1d7fe0', linkedin: '#22669e', notify: '#6b6b66' };
+  const labels = {};
+  const labelOf = (name) => labels[name] || name;
+
+  const state = {
+    status: { configured: [], disabled: [] }, sections: [], health: {},
+    selected: new Set(), known: new Set(), media: [], overrides: {},
+    ok: false, busy: false, editing: null, validated: null, previewTab: null,
+    queue: [], queueFilter: 'all', openAccount: null,
+  };
+
+  // Platforms with a logo served at /logos/<name>.png; anything else gets its initial.
+  const LOGOS = new Set(['x', 'facebook', 'instagram', 'reddit', 'discord', 'telegram', 'mastodon', 'bluesky', 'linkedin']);
+
+  function avatar(name, large) {
+    const health = state.health[name];
+    const logo = LOGOS.has(name);
+    return el('span', {
+      className: 'avatar' + (large ? ' lg' : ''), textContent: logo ? '' : labelOf(name).slice(0, 1).toUpperCase(),
+      style: 'background:' + (COLORS[name] || '#666'),
+    }, [
+      logo ? el('img', { src: '/logos/' + name + '.png', alt: '' }) : null,
+      health ? el('span', { className: 'health ' + (health.ok ? 'ok' : 'bad') }) : null,
+    ]);
+  }
 
   async function api(path, options = {}) {
+    const isJson = options.body && !(options.body instanceof FormData);
     const res = await fetch(path, {
       ...options,
-      headers: { 'Authorization': 'Bearer ' + token, ...(options.body && !(options.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}) },
+      headers: { 'Authorization': 'Bearer ' + token, ...(isJson ? { 'Content-Type': 'application/json' } : {}) },
     });
     const body = await res.json().catch(() => ({}));
+    if (res.status === 401) {
+      try { sessionStorage.removeItem('sp-token'); } catch (_) {}
+      showLogin(token ? body.error || 'Wrong password.' : '');
+      throw new Error('Log in first.');
+    }
     if (!res.ok) throw new Error(body.error || ('HTTP ' + res.status));
     return body;
   }
+  const postJson = (path, data) => api(path, { method: 'POST', body: JSON.stringify(data) });
 
+  // ----- login -----
+  function showLogin(message) {
+    for (const v of ['compose', 'queue', 'accounts']) $('view-' + v).hidden = true;
+    document.querySelector('nav').hidden = true;
+    $('login').hidden = false;
+    $('login-error').hidden = !message;
+    $('login-error').textContent = message || '';
+    $('password').focus();
+  }
+  $('login-form').onsubmit = (e) => {
+    e.preventDefault();
+    token = $('password').value;
+    $('password').value = '';
+    try { sessionStorage.setItem('sp-token', token); } catch (_) {}
+    $('login').hidden = true;
+    document.querySelector('nav').hidden = false;
+    start();
+  };
+
+  function toast(message, kind = 'info', ms = 5000) {
+    const close = el('button', { type: 'button', textContent: '×', title: 'Dismiss' });
+    const node = el('div', { className: 'toast ' + kind, role: kind === 'bad' ? 'alert' : 'status' }, [el('span', { textContent: message }), close]);
+    close.onclick = () => node.remove();
+    $('toasts').append(node);
+    if (ms) setTimeout(() => node.remove(), kind === 'bad' ? ms * 2 : ms);
+  }
   function showBanner(message) {
-    $('banner').textContent = message;
+    $('banner').textContent = message || '';
     $('banner').hidden = !message;
   }
 
+  // ----- tabs -----
+  function showView(view) {
+    for (const tab of document.querySelectorAll('nav [role=tab]')) {
+      const on = tab.dataset.view === view;
+      tab.setAttribute('aria-selected', on);
+      $('view-' + tab.dataset.view).hidden = !on;
+    }
+    try { sessionStorage.setItem('sp-view', view); } catch (_) {}
+    if (view === 'queue') loadQueue();
+  }
+  for (const tab of document.querySelectorAll('nav [role=tab]')) tab.onclick = () => showView(tab.dataset.view);
+
+  // ----- header -----
+  function renderHeader() {
+    const s = state.status;
+    const pill = $('scheduler-pill');
+    pill.hidden = false;
+    pill.className = 'pill ' + (s.scheduler ? 'ok' : 'warn');
+    pill.textContent = s.scheduler ? 'Scheduler on' : 'Scheduler off';
+    pill.title = s.scheduler ? 'Due posts in ' + s.queue + ' go out automatically.' : 'Run `social-poster run` to publish queued posts.';
+    const tested = s.configured.filter((n) => state.health[n]);
+    const bad = tested.filter((n) => !state.health[n].ok);
+    const c = $('connected-pill');
+    c.hidden = false;
+    c.className = 'pill' + (bad.length ? ' bad' : tested.length ? ' ok' : '');
+    c.textContent = !s.configured.length ? 'No accounts yet'
+      : bad.length ? plural(bad.length, 'account') + ' failing'
+      : tested.length ? tested.length + ' of ' + s.configured.length + ' connected'
+      : plural(s.configured.length, 'account') + ' set up';
+    $('accounts-count').hidden = !bad.length;
+    $('accounts-count').textContent = bad.length;
+  }
+
+  // ===================== compose =====================
   function draft() {
     const at = $('at').value ? new Date($('at').value).toISOString() : null;
+    const overrides = {};
+    for (const name of state.selected) {
+      if ((state.overrides[name] || '').trim()) overrides[name] = state.overrides[name];
+    }
     return {
       text: $('text').value,
       title: $('title').value || null,
       link: $('link').value || null,
-      media: state.media.slice(),
+      media: state.media.map((m) => (m.alt ? { src: m.src, alt: m.alt } : m.src)),
+      overrides,
+      thread: $('thread').checked,
       to: [...state.selected],
       at,
+      edit: state.editing,
     };
   }
 
-  // ----- platforms -----
-  function renderPlatforms(status) {
+  function renderPlatforms() {
     const box = $('platforms');
     box.replaceChildren();
-    for (const name of status.configured) {
-      const chip = el('button', { type: 'button', className: 'chip', textContent: name });
+    for (const name of state.status.configured) {
+      const health = state.health[name];
+      const chip = el('button', { type: 'button', className: 'chip' }, [avatar(name), labelOf(name)]);
+      chip.title = health ? (health.ok ? 'Connected as ' + health.account : health.error) : 'Not tested yet';
       chip.setAttribute('aria-pressed', state.selected.has(name));
       chip.onclick = () => {
         state.selected.has(name) ? state.selected.delete(name) : state.selected.add(name);
-        chip.setAttribute('aria-pressed', state.selected.has(name));
-        scheduleValidate();
+        renderPlatforms();
+        renderOverrides();
+        changed();
       };
       box.append(chip);
     }
-    for (const d of status.disabled) {
-      box.append(el('button', { type: 'button', className: 'chip', textContent: d.name, disabled: true, title: d.reason }));
+    for (const d of state.status.disabled) {
+      if (d.name === 'notify') continue;
+      box.append(el('button', { type: 'button', className: 'chip', disabled: true, title: d.reason }, [avatar(d.name), labelOf(d.name) + ' (off)']));
     }
-    if (!status.configured.length) {
-      box.append(el('span', { className: 'empty', textContent: 'No platform is configured. Add credentials to ' + status.config + ' and restart.' }));
+    if (!state.status.configured.length) {
+      const go = el('button', { type: 'button', className: 'link-btn', textContent: 'Add an account', onclick: () => showView('accounts') });
+      box.append(el('span', { className: 'empty' }, ['No account is set up yet. ', go, ' to start posting.']));
+    }
+  }
+
+  $('select-all').onclick = () => { state.selected = new Set(state.status.configured); renderPlatforms(); renderOverrides(); changed(); };
+  $('select-none').onclick = () => { state.selected.clear(); renderPlatforms(); renderOverrides(); changed(); };
+
+  async function testConnections(names) {
+    const rows = await postJson('/api/verify', { platforms: names || [] });
+    for (const r of rows) state.health[r.platform] = r;
+    renderPlatforms();
+    renderHeader();
+    renderAccounts();
+    renderPreview();
+    return rows;
+  }
+
+  async function testButton(button, names) {
+    const before = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Testing…';
+    try {
+      const rows = await testConnections(names);
+      const failed = rows.filter((r) => !r.ok);
+      if (!rows.length) toast('No account to test yet.', 'warn');
+      else if (failed.length) toast(failed.map((r) => labelOf(r.platform) + ': ' + r.error).join('\n'), 'bad');
+      else toast('Connected: ' + rows.map((r) => labelOf(r.platform) + ' as ' + r.account).join(', '), 'ok');
+    } catch (e) {
+      toast(e.message, 'bad');
+    } finally {
+      if (button.isConnected) {
+        button.disabled = false;
+        button.textContent = before;
+      }
+    }
+  }
+  $('test').onclick = () => testButton($('test'));
+  $('test-all').onclick = () => testButton($('test-all'));
+
+  // ----- per-platform text -----
+  function overridesUsed() {
+    return Object.keys(state.overrides).filter((n) => state.selected.has(n) && (state.overrides[n] || '').trim()).length;
+  }
+  function renderOverrides() {
+    const box = $('overrides');
+    box.replaceChildren();
+    $('overrides-count').textContent = overridesUsed() ? '· ' + overridesUsed() + ' set' : '';
+    if (!state.selected.size) {
+      box.append(el('p', { className: 'empty', textContent: 'Pick a platform first.' }));
+      return;
+    }
+    for (const name of state.selected) {
+      const id = 'override-' + name;
+      const area = el('textarea', { id, className: 'small', value: state.overrides[name] || '', placeholder: 'Same as the main text' });
+      area.addEventListener('input', () => {
+        state.overrides[name] = area.value;
+        $('overrides-count').textContent = overridesUsed() ? '· ' + overridesUsed() + ' set' : '';
+        changed();
+      });
+      box.append(el('label', { className: 'label', htmlFor: id, textContent: labelOf(name) }), area);
     }
   }
 
   // ----- media -----
+  const isVideo = (src) => /\.(mp4|mov|m4v|webm|avi|mkv)(\?|$)/i.test(src);
+  function thumb(m) {
+    const src = m.thumb || (!isVideo(m.src) && safeUrl(m.src));
+    if (src) {
+      const img = el('img', { className: 'thumb', src, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' });
+      img.onerror = () => img.replaceWith(el('span', { className: 'thumb', textContent: 'image' }));
+      return img;
+    }
+    return el('span', { className: 'thumb', textContent: isVideo(m.src) ? '▶ video' : 'file' });
+  }
+
   function renderMedia() {
     const list = $('media');
     list.replaceChildren();
-    state.media.forEach((src, i) => {
-      const remove = el('button', { type: 'button', textContent: '×', title: 'Remove' });
-      remove.setAttribute('aria-label', 'Remove ' + src);
-      remove.onclick = () => { state.media.splice(i, 1); renderMedia(); scheduleValidate(); };
-      list.append(el('li', {}, [el('span', { textContent: src, title: src }), remove]));
+    state.media.forEach((m, i) => {
+      const move = (by) => () => {
+        const [item] = state.media.splice(i, 1);
+        state.media.splice(i + by, 0, item);
+        renderMedia();
+        changed();
+      };
+      const up = el('button', { type: 'button', textContent: '↑', title: 'Move up', disabled: i === 0, onclick: move(-1) });
+      const down = el('button', { type: 'button', textContent: '↓', title: 'Move down', disabled: i === state.media.length - 1, onclick: move(1) });
+      const remove = el('button', { type: 'button', textContent: '×', title: 'Remove', onclick: () => { state.media.splice(i, 1); renderMedia(); changed(); } });
+      remove.setAttribute('aria-label', 'Remove ' + m.src);
+      const alt = el('input', { type: 'text', value: m.alt || '', placeholder: 'Alt text: describe it for people who can\'t see it' });
+      alt.setAttribute('aria-label', 'Alt text for ' + m.src);
+      alt.addEventListener('input', () => { m.alt = alt.value; changed(); });
+      const name = m.name ? m.name + ' · ' + m.src : m.src;
+      list.append(el('li', {}, [
+        thumb(m),
+        el('div', { style: 'min-width:0' }, [el('div', { className: 'src', textContent: name, title: m.src }), alt]),
+        el('div', { className: 'tools' }, [up, remove, down]),
+      ]));
     });
   }
 
-  $('add-url').onclick = () => {
+  function addUrl() {
     const url = $('media-url').value.trim();
     if (!url) return;
-    state.media.push(url);
+    state.media.push({ src: url, alt: '' });
     $('media-url').value = '';
     renderMedia();
-    scheduleValidate();
-  };
-  $('media-url').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('add-url').click(); } });
+    changed();
+  }
+  $('add-url').onclick = addUrl;
+  $('media-url').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addUrl(); } });
 
-  $('upload-btn').onclick = () => $('upload').click();
-  $('upload').onchange = async () => {
-    const files = [...$('upload').files];
-    $('upload').value = '';
-    for (const file of files) {
-      $('upload-btn').disabled = true;
-      $('upload-btn').textContent = 'Uploading…';
+  async function uploadFiles(files) {
+    const media = files.filter((f) => /^(image|video)\//.test(f.type));
+    if (media.length < files.length) toast('Only images and videos can be added.', 'warn');
+    if (!media.length) return;
+    $('upload-progress').hidden = false;
+    for (const file of media) {
       try {
         const form = new FormData();
         form.append('file', file);
         const res = await api('/api/upload', { method: 'POST', body: form });
-        state.media.push(res.path);
+        const preview = file.type.startsWith('image/') ? URL.createObjectURL(file) : null;
+        state.media.push({ src: res.path, alt: '', thumb: preview, name: file.name });
         renderMedia();
       } catch (e) {
-        showBanner('Upload failed: ' + e.message);
-      } finally {
-        $('upload-btn').disabled = false;
-        $('upload-btn').textContent = 'Upload…';
+        toast('Couldn\'t upload ' + file.name + ': ' + e.message, 'bad');
       }
     }
-    scheduleValidate();
-  };
+    $('upload-progress').hidden = true;
+    changed();
+  }
+  $('upload-btn').onclick = () => $('upload').click();
+  $('upload').onchange = () => { const files = [...$('upload').files]; $('upload').value = ''; uploadFiles(files); };
+  const drop = $('drop');
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); uploadFiles([...e.dataTransfer.files]); });
+  document.addEventListener('paste', (e) => {
+    if ($('view-compose').hidden) return;
+    const files = [...(e.clipboardData ? e.clipboardData.files : [])];
+    if (files.length) { e.preventDefault(); uploadFiles(files); }
+  });
 
-  // ----- validation -----
+  // ----- when -----
+  function setWhen(date) {
+    $('at').value = date ? new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
+    changed();
+  }
+  for (const b of document.querySelectorAll('[data-when]')) {
+    b.onclick = () => {
+      const d = new Date();
+      d.setSeconds(0, 0);
+      switch (b.dataset.when) {
+        case '1h': d.setHours(d.getHours() + 1); break;
+        case 'evening': d.setHours(18, 0); if (d < new Date()) d.setDate(d.getDate() + 1); break;
+        case 'tomorrow': d.setDate(d.getDate() + 1); d.setHours(9, 0); break;
+        case 'monday': d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); d.setHours(9, 0); break;
+        default: setWhen(null); return;
+      }
+      setWhen(d);
+    };
+  }
+  const rel = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+  function relative(date) {
+    const mins = Math.round((date - Date.now()) / 60000);
+    if (Math.abs(mins) < 60) return rel.format(mins, 'minute');
+    const hours = Math.round(mins / 60);
+    if (Math.abs(hours) < 48) return rel.format(hours, 'hour');
+    return rel.format(Math.round(hours / 24), 'day');
+  }
+  function renderWhen() {
+    const v = $('at').value;
+    const help = $('at-help');
+    if (!v) { help.textContent = 'A queued post goes out on the next scheduler pass. "Post now" ignores this.'; return; }
+    const d = new Date(v);
+    help.textContent = (d < new Date() ? 'That\'s in the past, so it goes out on the next pass' : 'Goes out ' + relative(d)) + '. "Post now" ignores this.';
+  }
+
+  // ----- validation and preview -----
   let timer;
-  function scheduleValidate() {
-    $('count').textContent = [...$('text').value].length;
+  function changed() {
+    $('count').textContent = plural([...$('text').value].length, 'character');
+    renderWhen();
+    saveDraft();
+    updateButtons();
     clearTimeout(timer);
-    timer = setTimeout(runValidate, 300);
+    timer = setTimeout(runValidate, 250);
+  }
+
+  function saveDraft() {
+    if (state.editing) return;
+    const media = state.media.map(({ src, alt, name }) => ({ src, alt, name }));
+    const text = $('text').value;
+    const empty = !text && !$('title').value && !$('link').value && !media.length && !overridesUsed();
+    if (empty) { store.drop('sp-draft'); $('draft-note').hidden = true; return; }
+    store.set('sp-draft', { text, title: $('title').value, link: $('link').value, thread: $('thread').checked, media, overrides: state.overrides, at: $('at').value });
+    $('draft-note').hidden = false;
+  }
+
+  function restoreDraft() {
+    const d = store.get('sp-draft');
+    if (!d || typeof d !== 'object') return;
+    $('text').value = d.text || '';
+    $('title').value = d.title || '';
+    $('link').value = d.link || '';
+    $('thread').checked = !!d.thread;
+    $('at').value = d.at || '';
+    state.media = Array.isArray(d.media) ? d.media.filter((m) => m && typeof m.src === 'string') : [];
+    state.overrides = d.overrides && typeof d.overrides === 'object' ? d.overrides : {};
+    if (overridesUsed()) $('overrides-box').open = true;
   }
 
   async function runValidate() {
     const d = draft();
-    const box = $('status');
-    if (!d.text.trim() && !d.media.length) {
+    if (!d.text.trim() && !d.media.length && !Object.keys(d.overrides).length) {
       state.ok = false;
-      box.hidden = true;
-      $('preview').textContent = '';
-      updateButtons();
+      state.validated = null;
+    } else {
+      try {
+        state.validated = await postJson('/api/validate', d);
+        state.ok = state.validated.ok;
+      } catch (e) {
+        state.ok = false;
+        state.validated = null;
+        toast(e.message, 'bad');
+      }
+    }
+    renderSummary();
+    renderPreview();
+    updateButtons();
+  }
+
+  function renderSummary() {
+    const v = state.validated;
+    const box = $('summary');
+    if (!v) { box.hidden = true; return; }
+    box.hidden = false;
+    box.className = 'summary ' + (v.ok ? 'ok' : 'bad');
+    if (v.ok) {
+      box.replaceChildren('✓ Ready for ' + v.targets.map(labelOf).join(', ') + '.');
       return;
     }
-    try {
-      const res = await api('/api/validate', { method: 'POST', body: JSON.stringify(d) });
-      state.ok = res.ok;
-      $('preview').textContent = res.preview;
-      box.hidden = false;
-      box.className = 'status ' + (res.ok ? 'ok' : 'bad');
-      if (res.ok) {
-        box.replaceChildren('Ready for ' + res.targets.join(', ') + '.');
-      } else {
-        box.replaceChildren(el('ul', {}, res.problems.map((p) => el('li', { textContent: p }))));
-      }
-    } catch (e) {
-      state.ok = false;
-      showBanner(e.message);
+    const total = Object.keys(v.platforms || {}).length;
+    const failing = Object.values(v.platforms || {}).filter((p) => p.problem).length;
+    const head = failing ? failing + ' of ' + total + ' platforms would refuse this post:' : 'Not ready yet:';
+    box.replaceChildren(el('strong', { textContent: head }), el('ul', {}, v.problems.map((p) => el('li', { textContent: p }))));
+  }
+
+  function renderPreview() {
+    const tabs = $('ptabs');
+    const box = $('preview');
+    tabs.replaceChildren();
+    const rows = state.validated ? Object.entries(state.validated.platforms || {}) : [];
+    if (!rows.length) {
+      $('preview-note').textContent = '';
+      box.replaceChildren(el('div', { className: 'empty-state' }, [
+        el('strong', { textContent: state.selected.size ? 'Nothing to preview yet' : 'No platform picked' }),
+        state.selected.size ? 'Write something to see exactly what each platform will get.' : 'Choose where to post above.',
+      ]));
+      return;
     }
-    updateButtons();
+    const names = rows.map(([n]) => n);
+    if (!names.includes(state.previewTab)) {
+      const firstBad = rows.find(([, p]) => p.problem);
+      state.previewTab = firstBad ? firstBad[0] : names[0];
+    }
+    for (const [name, p] of rows) {
+      const tab = el('button', { type: 'button', className: 'ptab', role: 'tab', title: p.problem || 'Ready' }, [
+        avatar(name), labelOf(name), el('span', { className: 'mark ' + (p.problem ? 'bad' : 'ok'), textContent: p.problem ? '✗' : '✓' }),
+      ]);
+      tab.setAttribute('aria-selected', name === state.previewTab);
+      tab.onclick = () => { state.previewTab = name; renderPreview(); };
+      tabs.append(tab);
+    }
+    const name = state.previewTab;
+    const p = state.validated.platforms[name];
+    const parts = p.preview;
+    $('preview-note').textContent = parts.length > 1 ? 'thread of ' + parts.length : '';
+    const health = state.health[name];
+    const who = health && health.ok ? health.account : labelOf(name);
+    box.replaceChildren(...[
+      el('div', { className: 'thread' }, parts.map((text, i) => el('div', { className: 'post' }, [
+        el('div', { className: 'who' }, [avatar(name), el('strong', { textContent: who }), el('span', { className: 'muted', textContent: '· ' + ($('at').value ? 'scheduled' : 'now') })]),
+        el('div', { className: 'body', textContent: text }),
+        i === 0 && state.media.length ? el('div', { className: 'strip' }, state.media.map(thumb)) : null,
+        el('div', { className: 'foot' }, [
+          el('span', { textContent: plural([...text].length, 'character') }),
+          el('span', { textContent: parts.length > 1 ? (i + 1) + ' of ' + parts.length : '' }),
+        ]),
+      ]))),
+      p.problem ? el('div', { className: 'problem', textContent: p.problem }) : null,
+    ].filter(Boolean));
   }
 
   function updateButtons() {
     $('post-now').disabled = !state.ok || state.busy;
+    $('post-now').hidden = !!state.editing;
     $('schedule').disabled = !state.ok || state.busy;
+    $('schedule').textContent = state.editing ? 'Save changes' : ($('at').value ? 'Schedule' : 'Add to queue');
   }
 
-  for (const id of ['text', 'title', 'link', 'at']) $(id).addEventListener('input', scheduleValidate);
+  for (const id of ['text', 'title', 'link', 'at', 'thread']) $(id).addEventListener('input', changed);
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !$('view-compose').hidden && !$('schedule').disabled) {
+      e.preventDefault();
+      $('schedule').click();
+    }
+  });
 
-  // ----- actions -----
+  // ----- post and queue actions -----
   function renderResults(rows) {
     const list = $('results');
     list.replaceChildren();
+    $('results-when').textContent = new Date().toLocaleTimeString();
     for (const r of rows) {
+      const url = safeUrl(r.url);
       const detail = r.ok
-        ? (r.url ? el('a', { href: r.url, target: '_blank', rel: 'noopener noreferrer', textContent: r.url }) : el('span', { textContent: 'posted · ' + r.id }))
-        : el('span', { className: 'err', textContent: r.error });
-      list.append(el('li', {}, [el('span', { textContent: r.ok ? '✓' : '✗' }), el('strong', { textContent: r.platform }), detail]));
+        ? (url ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', textContent: r.url }) : el('span', { textContent: 'Posted · ' + (r.url || r.id) }))
+        : el('div', { className: 'err', textContent: r.error });
+      list.append(el('li', {}, [avatar(r.platform), el('div', {}, [el('div', { className: 'name', textContent: (r.ok ? '✓ ' : '✗ ') + labelOf(r.platform) }), detail])]));
     }
   }
 
   $('post-now').onclick = async () => {
     const d = draft();
-    if (!confirm('Publish now to ' + d.to.join(', ') + '?')) return;
+    if (!confirm('Publish now to ' + d.to.map(labelOf).join(', ') + '?')) return;
     state.busy = true;
     updateButtons();
     $('post-now').textContent = 'Posting…';
-    $('results').replaceChildren(el('li', { className: 'empty', textContent: 'Posting… large videos can take a few minutes.' }));
+    $('results-when').textContent = '';
+    $('results').replaceChildren(el('li', { className: 'empty' }, ['Posting to ' + d.to.map(labelOf).join(', ') + '… videos can take a few minutes.', el('div', { className: 'progress' }, el('span'))]));
     try {
-      renderResults(await api('/api/post', { method: 'POST', body: JSON.stringify({ ...d, at: null }) }));
+      const rows = await postJson('/api/post', { ...d, at: null, edit: null });
+      renderResults(rows);
+      const failed = rows.filter((r) => !r.ok).length;
+      toast(failed ? failed + ' of ' + rows.length + ' platforms failed. The post is kept so you can see what went wrong.' : 'Posted to ' + plural(rows.length, 'platform') + '.', failed ? 'bad' : 'ok');
+      if (!failed) clearForm();
     } catch (e) {
-      $('results').replaceChildren(el('li', { className: 'err', textContent: e.message }));
+      $('results').replaceChildren(el('li', { className: 'empty' }, el('span', { className: 'err', textContent: e.message })));
+      toast(e.message, 'bad');
     } finally {
       state.busy = false;
       $('post-now').textContent = 'Post now';
@@ -352,12 +927,15 @@
     state.busy = true;
     updateButtons();
     try {
-      const res = await api('/api/schedule', { method: 'POST', body: JSON.stringify(draft()) });
-      showBanner(res.scheduler ? '' : 'Queued as ' + res.id + ', but the scheduler is off: run `social-poster run` to publish it.');
+      const wasEditing = state.editing;
+      const res = await postJson('/api/schedule', draft());
+      toast(res.scheduler
+        ? (wasEditing ? 'Saved changes to ' + res.id + '.' : 'Queued as ' + res.id + '.')
+        : 'Queued as ' + res.id + ', but the scheduler is off: run `social-poster run` to publish it.', res.scheduler ? 'ok' : 'warn');
       clearForm();
       loadQueue();
     } catch (e) {
-      showBanner('Not queued: ' + e.message);
+      toast('Not saved: ' + e.message, 'bad');
     } finally {
       state.busy = false;
       updateButtons();
@@ -366,66 +944,425 @@
 
   function clearForm() {
     for (const id of ['text', 'title', 'link', 'at', 'media-url']) $(id).value = '';
+    $('thread').checked = false;
     state.media = [];
+    state.overrides = {};
+    state.editing = null;
+    $('editing').hidden = true;
+    store.drop('sp-draft');
     renderMedia();
-    scheduleValidate();
+    renderOverrides();
+    changed();
   }
-  $('clear').onclick = clearForm;
+  $('clear').onclick = () => {
+    if (($('text').value.trim() || state.media.length) && !confirm('Clear the post?')) return;
+    clearForm();
+  };
+  $('cancel-edit').onclick = clearForm;
 
-  // ----- queue -----
-  const fmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  function editPost(p) {
+    clearForm();
+    state.editing = p.id;
+    $('editing-text').textContent = 'Editing queued post ' + p.id + '. Saving replaces it in the queue.';
+    $('editing').hidden = false;
+    $('text').value = p.text || '';
+    $('title').value = p.title || '';
+    $('link').value = p.link || '';
+    $('thread').checked = !!p.thread;
+    if (p.at) setWhen(new Date(p.at));
+    state.media = (p.media || []).map((m) => (typeof m === 'string' ? { src: m, alt: '' } : { src: m.src, alt: m.alt || '' }));
+    state.overrides = { ...(p.overrides || {}) };
+    state.selected = new Set(p.to && p.to.length ? p.to : state.status.configured);
+    renderPlatforms();
+    renderMedia();
+    renderOverrides();
+    if (Object.keys(state.overrides).length) $('overrides-box').open = true;
+    showView('compose');
+    changed();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ===================== queue =====================
+  const fmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const STATUS_MARK = { published: '✓ ', failed: '✗ ', in_progress: '… ', unknown: '? ' };
+
+  function classify(row) {
+    const statuses = Object.values(row.results || {}).map((r) => r.status);
+    if (statuses.includes('in_progress')) return 'sending';
+    if (statuses.some((s) => s === 'failed' || s === 'unknown')) return 'attention';
+    if (statuses.length && statuses.every((s) => s === 'published')) return 'published';
+    return 'waiting';
+  }
+
+  async function queueAction(path, id, confirmText) {
+    if (confirmText && !confirm(confirmText)) return;
+    try {
+      const res = await postJson(path, { id });
+      if (res.retrying) {
+        toast(res.retrying.length ? 'Retrying ' + res.retrying.map(labelOf).join(', ') + ' on the next pass.' : 'Nothing to retry.', 'ok');
+      } else if (res.deleted) {
+        toast('Deleted ' + res.deleted + ' from the queue.', 'ok');
+        if (state.editing === res.deleted) clearForm();
+      }
+      loadQueue();
+    } catch (e) {
+      toast(e.message, 'bad');
+    }
+  }
 
   async function loadQueue() {
-    let rows;
-    try { rows = await api('/api/queue'); } catch (e) { $('queue-note').textContent = e.message; return; }
-    const list = $('queue');
-    list.replaceChildren();
-    $('queue-note').textContent = rows.length ? '' : 'The queue is empty.';
-    // Newest scheduled first: what's coming and what just went out are on top.
-    for (const row of rows.slice().reverse()) {
-      const p = row.post;
-      const results = row.results || {};
-      const targets = p.to && p.to.length ? p.to : (Object.keys(results).length ? Object.keys(results) : ['all']);
-      const badges = targets.map((name) => {
-        const r = results[name];
-        if (r && r.status === 'published' && r.url) {
-          return el('a', { className: 'badge', href: r.url, target: '_blank', rel: 'noopener noreferrer', textContent: '✓ ' + name });
-        }
-        const label = r ? { published: '✓ ', failed: '✗ ', in_progress: '… ', unknown: '? ' }[r.status] + name : name;
-        const badge = el('span', { className: 'badge ' + (r ? r.status : ''), textContent: label });
-        if (r && r.status === 'failed') badge.title = r.error + ' (attempt ' + r.passes + ' of 3)';
-        if (r && r.status === 'unknown') badge.title = 'Interrupted while publishing: check the platform, then delete this entry from the state file to retry.';
-        return badge;
-      });
-      const when = p.at ? fmt.format(new Date(p.at)) : 'as soon as possible';
-      list.append(el('li', {}, [
-        el('div', { className: 'when', textContent: when + (row.due ? '' : ' · scheduled') + ' · ' + p.id }),
-        el('div', { className: 'text', textContent: p.title ? p.title + ' — ' + p.text : p.text }),
-        el('div', { className: 'badges' }, badges),
-      ]));
+    try {
+      state.queue = await api('/api/queue');
+    } catch (e) {
+      $('queue-empty').hidden = false;
+      $('queue-empty').textContent = e.message;
+      return;
     }
+    renderQueue();
+  }
+
+  function renderQueue() {
+    const rows = state.queue;
+    const counts = { all: rows.length, waiting: 0, attention: 0, published: 0 };
+    for (const r of rows) {
+      const c = classify(r);
+      counts[c === 'sending' ? 'waiting' : c]++;
+    }
+    const qc = $('queue-count');
+    qc.hidden = !(counts.attention || counts.waiting);
+    qc.className = 'count' + (counts.attention ? ' attn' : '');
+    qc.textContent = counts.attention || counts.waiting;
+    qc.title = counts.attention ? counts.attention + ' need attention' : counts.waiting + ' waiting';
+    $('queue-file').textContent = state.status.queue || '';
+
+    const tiles = [['all', 'All posts'], ['waiting', 'Waiting'], ['published', 'Published'], ['attention', 'Need attention']];
+    $('stats').replaceChildren(...tiles.map(([key, label]) => {
+      const tile = el('button', { type: 'button', className: 'stat' + (key === 'attention' && counts.attention ? ' attn' : '') }, [
+        el('div', { className: 'n', textContent: counts[key] }), el('div', { className: 'l', textContent: label }),
+      ]);
+      tile.setAttribute('aria-pressed', state.queueFilter === key);
+      tile.onclick = () => { state.queueFilter = key; renderQueue(); };
+      return tile;
+    }));
+
+    // Newest first: what's coming and what just went out are on top.
+    const shown = rows.slice().reverse().filter((r) => {
+      const c = classify(r) === 'sending' ? 'waiting' : classify(r);
+      return state.queueFilter === 'all' || c === state.queueFilter;
+    });
+    // Keep the details someone opened open across the 10-second refresh.
+    const open = new Set([...document.querySelectorAll('#queue details[open]')].map((d) => d.dataset.id));
+    const list = $('queue');
+    list.replaceChildren(...shown.map((row) => queueItem(row, open.has(row.post.id))));
+    $('queue-empty').hidden = shown.length > 0;
+    $('queue-empty').replaceChildren(
+      el('strong', { textContent: rows.length ? 'Nothing here' : 'The queue is empty' }),
+      rows.length ? 'No post matches this filter.' : 'Write a post and choose "Add to queue" to schedule it.',
+    );
+  }
+
+  function queueItem(row, detailsOpen) {
+    const p = row.post;
+    const results = row.results || {};
+    const statuses = Object.values(results).map((r) => r.status);
+    const targets = p.to && p.to.length ? p.to : (Object.keys(results).length ? Object.keys(results) : state.status.configured);
+    const badges = targets.map((name) => {
+      const r = results[name];
+      if (r && r.status === 'published' && safeUrl(r.url)) {
+        return el('a', { className: 'badge', href: safeUrl(r.url), target: '_blank', rel: 'noopener noreferrer', textContent: '✓ ' + labelOf(name) });
+      }
+      const badge = el('span', { className: 'badge ' + (r ? r.status : ''), textContent: (r ? STATUS_MARK[r.status] : '') + labelOf(name) });
+      if (r && r.status === 'failed') badge.title = r.error + ' (attempt ' + r.passes + ' of 3)';
+      if (r && r.status === 'unknown') badge.title = (r.error ? r.error + '. ' : '') + 'It may be live: check ' + labelOf(name) + ', then Retry only if it isn\'t there.';
+      return badge;
+    });
+
+    const busy = statuses.includes('in_progress');
+    const tools = [];
+    if (!busy && !statuses.includes('published')) tools.push(el('button', { type: 'button', className: 'link-btn', textContent: 'Edit', onclick: () => editPost(p) }));
+    if (statuses.some((s) => s === 'failed' || s === 'unknown')) tools.push(el('button', { type: 'button', className: 'link-btn', textContent: 'Retry', onclick: () => queueAction('/api/queue/retry', p.id) }));
+    if (!busy) {
+      tools.push(el('button', {
+        type: 'button', className: 'link-btn danger', textContent: 'Delete',
+        onclick: () => queueAction('/api/queue/delete', p.id, 'Delete ' + p.id + ' from the queue? Anything already published stays online.'),
+      }));
+    }
+
+    const kind = classify(row);
+    const at = p.at ? new Date(p.at) : null;
+    const whenText = at ? fmt.format(at) + ' · ' + relative(at) : 'Next scheduler pass';
+    const pill = { waiting: row.due ? ['pill warn', 'Due'] : ['pill', 'Scheduled'], sending: ['pill warn', 'Sending'],
+      published: ['pill ok', 'Published'], attention: ['pill bad', 'Needs attention'] }[kind];
+
+    const details = [['ID', p.id]];
+    if (p.title) details.push(['Title', p.title]);
+    if (p.link) details.push(['Link', p.link]);
+    if (p.thread) details.push(['Thread', 'Split into parts when too long']);
+    for (const m of p.media || []) details.push(['Media', typeof m === 'string' ? m : m.src + (m.alt ? ' (alt: ' + m.alt + ')' : '')]);
+    for (const [name, text] of Object.entries(p.overrides || {})) details.push([labelOf(name) + ' text', text]);
+    for (const [name, r] of Object.entries(results)) {
+      const url = safeUrl(r.url);
+      const value = r.status === 'published'
+        ? (url ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', textContent: r.url }) : 'Published')
+        : el('span', { className: r.status === 'in_progress' ? '' : 'err',
+          textContent: { failed: 'Failed (attempt ' + r.passes + ' of 3): ', unknown: 'May be live, check before retrying: ', in_progress: 'Sending now' }[r.status] + (r.error || '') });
+      details.push([labelOf(name), value]);
+    }
+
+    const more = el('details', { open: detailsOpen }, [el('summary', { textContent: 'Details' }), el('dl', {}, details.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', {}, v)]))]);
+    more.dataset.id = p.id;
+    return el('li', {}, [
+      el('div', { className: 'when' }, [el('span', { className: pill[0], textContent: pill[1] }), el('strong', { textContent: whenText })]),
+      p.title ? el('div', { style: 'font-weight:600;margin-top:6px', textContent: p.title }) : null,
+      el('div', { className: 'text clamp', textContent: p.text || '(no text)' }),
+      el('div', { className: 'foot' }, [el('div', { className: 'badges' }, badges), el('div', { className: 'tools' }, tools)]),
+      more,
+    ]);
   }
   $('refresh').onclick = loadQueue;
 
-  // ----- start -----
-  async function start() {
-    if (!token) {
-      $('meta').textContent = '';
-      showBanner('No access token. Open the exact URL printed by `social-poster serve` in your terminal.');
+  // ===================== accounts =====================
+  async function loadAccounts() {
+    const res = await api('/api/accounts');
+    state.sections = res.sections;
+    for (const s of res.sections) labels[s.section.name] = s.section.label;
+    $('accounts-note').replaceChildren(
+      'Keys are saved in ', el('code', { textContent: res.file }), ', readable only by you, and never shown again: leave a field empty to keep what\'s saved. ',
+      'To keep a key out of the file, enter ', el('code', { textContent: '${NAME}' }), ' and set the environment variable NAME instead.',
+    );
+    renderAccounts();
+  }
+
+  function renderAccounts() {
+    // Don't throw away what someone is typing when a test finishes.
+    if (state.openAccount && document.querySelector('.account.open form')) {
+      for (const card of document.querySelectorAll('.account:not(.open)')) card.remove();
+      const open = document.querySelector('.account.open');
+      const grid = $('accounts');
+      for (const row of state.sections) {
+        if (row.section.name === state.openAccount) grid.append(open);
+        else grid.append(accountCard(row));
+      }
       return;
     }
+    $('accounts').replaceChildren(...state.sections.map(accountCard));
+  }
+
+  function accountCard(row) {
+    const s = row.section;
+    const name = s.name;
+    const open = state.openAccount === name;
+    const health = state.health[name];
+    let sub, subBad = false, pill;
+    if (row.state === 'missing') { sub = 'Not set up'; pill = ['pill', 'Not set up']; }
+    else if (row.state === 'disabled') { sub = row.reason; subBad = true; pill = ['pill warn', 'Off']; }
+    else if (!row.platform) { sub = 'Scheduled posts report to your webhook'; pill = ['pill ok', 'On']; }
+    else if (!health) { sub = 'Saved · not tested yet'; pill = ['pill', 'Saved']; }
+    else if (health.ok) { sub = 'Connected as ' + health.account; pill = ['pill ok', 'Connected']; }
+    else { sub = health.error; subBad = true; pill = ['pill bad', 'Failing']; }
+
+    const tools = [el('button', {
+      type: 'button', className: 'link-btn', textContent: open ? 'Close' : (row.state === 'missing' ? 'Set up' : 'Edit'),
+      onclick: () => { state.openAccount = open ? null : name; $('accounts').replaceChildren(...state.sections.map(accountCard)); },
+    })];
+    if (row.platform && row.state === 'active') {
+      const test = el('button', { type: 'button', className: 'link-btn', textContent: 'Test' });
+      test.onclick = () => testButton(test, [name]);
+      tools.push(test);
+    }
+    if (row.state !== 'missing') {
+      tools.push(el('button', { type: 'button', className: 'link-btn danger', textContent: 'Remove', onclick: () => removeAccount(s) }));
+    }
+
+    return el('div', { className: 'account' + (open ? ' open' : '') }, [
+      el('div', { className: 'head' }, [
+        avatar(name, true),
+        el('div', { className: 'grow' }, [el('div', { className: 'name', textContent: s.label }), el('div', { className: 'sub' + (subBad ? ' bad' : ''), textContent: sub, title: sub || '' })]),
+        el('span', { className: pill[0], textContent: pill[1] }),
+      ]),
+      el('div', { className: 'tools' }, tools),
+      open ? accountForm(row) : null,
+    ]);
+  }
+
+  function fieldInput(f, stored) {
+    const id = 'f-' + f.key;
+    // "secret", { env: NAME } or { value: … }, as the server sends them.
+    const kind = !stored ? null : typeof stored === 'string' ? stored : Object.keys(stored)[0];
+    let input;
+    if (f.choices.length) {
+      input = el('select', { id }, [el('option', { value: '', textContent: '(default)' }), ...f.choices.map((c) => el('option', { value: c, textContent: c }))]);
+      if (kind === 'value') input.value = stored.value;
+    } else {
+      input = el('input', { id, type: f.secret ? 'password' : (f.number ? 'number' : 'text'), autocomplete: f.secret ? 'new-password' : 'off', spellcheck: false });
+      if (f.number) input.min = 1;
+      if (kind === 'value') input.value = stored.value;
+      if (kind === 'env') {
+        if (f.secret) input.placeholder = 'From $' + stored.env + ' · type to replace';
+        else input.value = '${' + stored.env + '}';
+      }
+      if (kind === 'secret') input.placeholder = 'Saved · type a new value to replace it';
+    }
+    input.dataset.key = f.key;
+    input.dataset.initial = input.value;
+
+    let control = input;
+    if (f.secret) {
+      const toggle = el('button', { type: 'button', className: 'link-btn', textContent: 'Show' });
+      toggle.setAttribute('aria-label', 'Show ' + f.label);
+      toggle.onclick = () => { const hide = input.type === 'text'; input.type = hide ? 'password' : 'text'; toggle.textContent = hide ? 'Show' : 'Hide'; };
+      control = el('div', { className: 'secret' }, [input, toggle]);
+    }
+
+    const tags = [];
+    if (!f.required) tags.push(el('span', { className: 'tag', textContent: 'optional' }));
+    if (kind === 'secret') tags.push(el('span', { className: 'tag ok', textContent: 'saved' }));
+    if (kind === 'env') tags.push(el('span', { className: 'tag ok', textContent: '$' + stored.env }));
+
+    let clear = null;
+    if (kind && !f.required) {
+      const box = el('input', { type: 'checkbox' });
+      box.dataset.unset = f.key;
+      clear = el('label', { className: 'check', style: 'margin-top:6px;font-size:13px' }, [box, 'Remove the saved value']);
+    }
+    return el('div', {}, [
+      el('label', { htmlFor: id }, [f.label, ...tags]),
+      control,
+      f.help ? el('div', { className: 'help', textContent: f.help }) : null,
+      clear,
+    ]);
+  }
+
+  // Plain text with its http(s) URLs turned into links.
+  function linkify(text) {
+    return text.split(/(https?:\/\/[^\s()]+[^\s().,;:])/).map((part, i) =>
+      i % 2 ? el('a', { href: part, target: '_blank', rel: 'noopener noreferrer', textContent: part }) : part);
+  }
+
+  // The numbered setup steps, open for an account that isn't set up yet.
+  function setupGuide(s, open) {
+    if (!s.steps.length) return null;
+    return el('details', { className: 'guide', open }, [
+      el('summary', { textContent: 'Step-by-step setup (' + plural(s.steps.length, 'step') + ')' }),
+      el('ol', {}, s.steps.map((step) => el('li', {}, linkify(step)))),
+    ]);
+  }
+
+  function accountForm(row) {
+    const s = row.section;
+    const stored = row.stored || {};
+    const main = s.fields.filter((f) => !f.advanced);
+    const extra = s.fields.filter((f) => f.advanced);
+    const docs = safeUrl(s.docs);
+    const save = el('button', { type: 'submit', className: 'btn primary', textContent: row.platform ? 'Save and test' : 'Save' });
+    const close = () => { state.openAccount = null; $('accounts').replaceChildren(...state.sections.map(accountCard)); };
+    const form = el('form', { autocomplete: 'off' }, [
+      el('div', { className: 'intro' }, [s.intro + ' ', docs ? el('a', { href: docs, target: '_blank', rel: 'noopener noreferrer', textContent: 'Open the guide ↗' }) : null]),
+      setupGuide(s, !Object.keys(stored).length),
+      s.one_of.length ? el('p', { className: 'help', textContent: 'Needs the ' + s.one_of.map((k) => (s.fields.find((f) => f.key === k) || { label: k }).label).join(' or the ') + '.' }) : null,
+      el('div', { className: 'fields' }, main.map((f) => fieldInput(f, stored[f.key]))),
+      extra.length ? el('details', { className: 'fold' }, [el('summary', { textContent: 'Advanced' }), el('div', { className: 'fields' }, extra.map((f) => fieldInput(f, stored[f.key])))]) : null,
+      el('div', { className: 'actions' }, [save, el('button', { type: 'button', className: 'btn', textContent: 'Cancel', onclick: close })]),
+    ]);
+    form.onsubmit = (e) => { e.preventDefault(); saveAccount(s, form, save); };
+    form.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    requestAnimationFrame(() => { const first = form.querySelector('input,select'); if (first) first.focus(); });
+    return form;
+  }
+
+  async function saveAccount(s, form, button) {
+    const set = {};
+    const unset = [];
+    for (const box of form.querySelectorAll('[data-unset]')) if (box.checked) unset.push(box.dataset.unset);
+    for (const input of form.querySelectorAll('[data-key]')) {
+      const key = input.dataset.key;
+      if (unset.includes(key)) continue;
+      const value = input.value.trim();
+      if (value === input.dataset.initial.trim()) continue;
+      if (value) set[key] = value;
+      else if (input.dataset.initial) unset.push(key);
+    }
+    const before = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Saving…';
     try {
-      const status = await api('/api/status');
-      status.configured.forEach((n) => state.selected.add(n));
-      renderPlatforms(status);
-      $('meta').textContent = status.config + ' · queue ' + status.queue + (status.scheduler ? ' · scheduler on' : ' · scheduler off');
-      loadQueue();
-      setInterval(loadQueue, 10000);
+      const res = await postJson('/api/accounts/save', { section: s.name, set, unset });
+      // Wipe the typed keys from the page as soon as they're saved.
+      for (const input of form.querySelectorAll('input')) input.value = '';
+      delete state.health[s.name];
+      state.openAccount = null;
+      await refreshStatus();
+      const isPlatform = state.sections.some((r) => r.section.name === s.name && r.platform);
+      if (res.disabled) {
+        toast('Saved ' + s.label + ', but it\'s off: ' + res.disabled, 'warn');
+      } else if (isPlatform) {
+        toast('Saved ' + s.label + '. Testing the connection…', 'ok', 2500);
+        const [r] = await testConnections([s.name]);
+        if (r) toast(r.ok ? s.label + ' connected as ' + r.account + '.' : s.label + ' was saved, but the test failed: ' + r.error, r.ok ? 'ok' : 'bad');
+      } else {
+        toast('Saved ' + s.label + '.', 'ok');
+      }
     } catch (e) {
-      $('meta').textContent = '';
-      showBanner(e.message);
+      toast(e.message, 'bad');
+      if (button.isConnected) {
+        button.disabled = false;
+        button.textContent = before;
+      }
     }
   }
+
+  async function removeAccount(s) {
+    if (!confirm('Remove ' + s.label + '? Its settings and saved keys are deleted from ' + (state.status.config || 'the config file') + '.')) return;
+    try {
+      await postJson('/api/accounts/remove', { section: s.name });
+      delete state.health[s.name];
+      state.selected.delete(s.name);
+      if (state.openAccount === s.name) state.openAccount = null;
+      await refreshStatus();
+      toast('Removed ' + s.label + '.', 'ok');
+    } catch (e) {
+      toast(e.message, 'bad');
+    }
+  }
+
+  // ===================== start =====================
+  async function refreshStatus() {
+    const [status] = await Promise.all([api('/api/status'), loadAccounts()]);
+    state.status = status;
+    // A newly added account is picked for posting; ones you unpicked stay off.
+    for (const name of status.configured) {
+      if (!state.known.has(name)) state.selected.add(name);
+      state.known.add(name);
+    }
+    for (const name of [...state.selected]) if (!status.configured.includes(name)) state.selected.delete(name);
+    renderHeader();
+    renderPlatforms();
+    renderOverrides();
+    changed();
+  }
+
+  async function start() {
+    if (!token) {
+      showLogin();
+      return;
+    }
+    restoreDraft();
+    renderMedia();
+    try {
+      await refreshStatus();
+    } catch (e) {
+      if ($('login').hidden) showBanner(e.message);
+      return;
+    }
+    showBanner('');
+    let view = null;
+    try { view = sessionStorage.getItem('sp-view'); } catch (_) {}
+    showView(state.status.configured.length ? (view || 'compose') : 'accounts');
+    loadQueue();
+    if (!started) setInterval(() => { if (!document.hidden && $('login').hidden) loadQueue(); }, 10000);
+    started = true;
+  }
+  let started = false;
   start();
 })();
 </script>

@@ -1,19 +1,28 @@
-# Copy to posts.toml and run: social-poster run --watch
+# Copy to posts.toml and run: social-poster run --watch  (or social-poster serve)
 # `id` must be unique and stable: it's how the pipeline knows what already went out.
 
 [[post]]
 id = "launch-announcement"
 at = "2026-12-01T09:00:00Z"
 to = ["x", "bluesky", "mastodon", "linkedin", "discord"]
-text = "We just launched v2 🎉"
+text = """We just launched v2 🎉 Faster uploads, scheduled posts, and a web UI. \
+Everything that changed, and why, is in the post below."""
 link = "https://example.com/blog/v2"
+# Too long for one post? Split into a thread on X, Bluesky and Mastodon.
+thread = true
+
+# Different text on one platform; the others get `text`.
+[post.overrides]
+x = "v2 is out 🎉"
+linkedin = "Today we're launching v2 of our product. Here's what we learned building it."
 
 [[post]]
 id = "launch-photo"
 at = "2026-12-01T09:05:00Z"
 to = ["instagram", "facebook", "telegram"]
 text = "Behind the scenes of the launch."
-media = ["https://example.com/images/team.jpg"]   # Instagram/Facebook need public URLs
+# Alt text describes the image for people using screen readers.
+media = [{ src = "https://example.com/images/team.jpg", alt = "Five people around a laptop, cheering" }]
 
 [[post]]
 id = "launch-reddit"

@@ -3,5 +3,7 @@
 /poster.toml
 /posts.toml
 *.state.json
-*.state.json.tmp
 /media-uploads
+*.tokens.json
+# Files being written, before they're moved into place.
+*.tmp

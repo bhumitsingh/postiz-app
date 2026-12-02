@@ -5,11 +5,19 @@ mod platforms;
 mod post;
 mod queue;
 mod serve;
+mod tokens;
 
-use anyhow::{Context, Result};
+#[cfg(test)]
+mod mock_tests;
+
+use anyhow::{bail, Context, Result};
 use clap::{Parser, Subcommand};
-use post::Post;
-use std::{path::PathBuf, process::ExitCode, time::Duration};
+use platforms::Ctx;
+use post::{Content, MediaSpec, Post};
+use std::{
+    collections::BTreeMap, net::SocketAddr, path::PathBuf, process::ExitCode, sync::Arc,
+    time::Duration,
+};
 use tokio::io::AsyncReadExt;
 
 #[derive(Parser)]
@@ -53,6 +61,15 @@ enum Command {
         /// Image or video: a public URL or a local file. Repeat for several.
         #[arg(short, long)]
         media: Vec<String>,
+        /// Alt text for the media, in the same order as --media.
+        #[arg(long)]
+        alt: Vec<String>,
+        /// Different text on one platform, e.g. --override "x=Short version".
+        #[arg(long = "override", value_name = "PLATFORM=TEXT")]
+        overrides: Vec<String>,
+        /// Split text that's too long into a thread on X, Bluesky and Mastodon.
+        #[arg(long)]
+        thread: bool,
         /// Comma-separated platforms, or `all` (default: every configured one).
         #[arg(long, value_delimiter = ',')]
         to: Vec<String>,
@@ -79,11 +96,16 @@ enum Command {
         dry_run: bool,
     },
     /// List configured and disabled platforms.
-    Check,
+    Check {
+        /// Also log in to each platform (read-only, nothing is posted).
+        #[arg(long)]
+        online: bool,
+    },
     /// Open a local web UI to compose, post and schedule. Also runs the queue.
     Serve {
-        #[arg(long, default_value_t = 8787)]
-        port: u16,
+        /// Address to listen on. Keep it on 127.0.0.1 unless it runs in a container.
+        #[arg(long, default_value = "127.0.0.1:8787")]
+        listen: SocketAddr,
         #[arg(short, long, default_value = "posts.toml")]
         queue: PathBuf,
         /// Where published posts are recorded (default: <queue>.state.json).
@@ -98,6 +120,10 @@ enum Command {
         /// Where files uploaded from the UI are stored.
         #[arg(long, default_value = "media-uploads")]
         media_dir: PathBuf,
+        /// A host name it's reached by behind a proxy, e.g. box.tailnet.ts.net.
+        /// Requires SOCIAL_POSTER_PASSWORD.
+        #[arg(long, env = "SOCIAL_POSTER_PUBLIC_HOST", value_delimiter = ',')]
+        public_host: Vec<String>,
     },
 }
 
@@ -112,19 +138,45 @@ async fn main() -> ExitCode {
     }
 }
 
+fn exit(failed: usize) -> ExitCode {
+    if failed == 0 {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::from(1)
+    }
+}
+
 async fn run() -> Result<ExitCode> {
     let cli = Cli::parse();
-    let cfg = config::load(&cli.config)?;
+    let cfg = match &cli.command {
+        // The UI can add the first account itself.
+        Command::Serve { .. } => config::load_or_empty(&cli.config)?,
+        _ => config::load(&cli.config)?,
+    };
     let http = reqwest::Client::builder()
         .user_agent(concat!("social-poster/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(Duration::from_secs(15))
         .timeout(Duration::from_secs(300))
         .build()?;
+    let ctx = Ctx {
+        http,
+        tokens: Arc::new(tokens::Tokens::new(cfg.tokens_path.clone())),
+    };
 
     match cli.command {
-        Command::Check => {
-            for p in platforms::configured(&cfg) {
-                println!("  ✓ {}", p.name());
+        Command::Check { online } => {
+            let configured = platforms::configured(&cfg);
+            if online {
+                for (name, result) in pipeline::verify(&ctx, &configured).await {
+                    match result {
+                        Ok(account) => println!("  ✓ {name:<10} {account}"),
+                        Err(e) => println!("  ✗ {name:<10} {e:#}"),
+                    }
+                }
+            } else {
+                for p in &configured {
+                    println!("  ✓ {}", p.name());
+                }
             }
             for (name, reason) in &cfg.disabled {
                 println!("  - {name} (disabled: {reason})");
@@ -133,12 +185,13 @@ async fn run() -> Result<ExitCode> {
         }
 
         Command::Serve {
-            port,
+            listen,
             queue: queue_path,
             state,
             interval,
             no_scheduler,
             media_dir,
+            public_host,
         } => {
             let opts = queue::Options {
                 state: state.unwrap_or_else(|| queue::default_state_path(&queue_path)),
@@ -148,12 +201,17 @@ async fn run() -> Result<ExitCode> {
             };
             serve::run(serve::Settings {
                 cfg,
-                http,
+                ctx,
                 queue: opts,
-                port,
+                listen,
                 interval: (!no_scheduler).then(|| Duration::from_secs(interval.max(5))),
                 media_dir,
                 config_path: cli.config,
+                // Only from the environment: a flag would show up in `ps`.
+                password: std::env::var("SOCIAL_POSTER_PASSWORD")
+                    .ok()
+                    .filter(|p| !p.is_empty()),
+                public_hosts: public_host,
             })
             .await?;
             Ok(ExitCode::SUCCESS)
@@ -164,6 +222,9 @@ async fn run() -> Result<ExitCode> {
             title,
             link,
             media,
+            alt,
+            overrides,
+            thread,
             to,
             dry_run,
             json,
@@ -178,18 +239,55 @@ async fn run() -> Result<ExitCode> {
             } else {
                 text
             };
-            let post = Post::new(None, text, title, link, &media)?;
+            if alt.len() > media.len() {
+                bail!(
+                    "--alt is given {} times but there are only {} --media",
+                    alt.len(),
+                    media.len()
+                );
+            }
+            let media = media
+                .into_iter()
+                .enumerate()
+                .map(|(i, src)| MediaSpec::Described {
+                    src,
+                    alt: alt.get(i).cloned(),
+                })
+                .collect();
+            let overrides = overrides
+                .iter()
+                .map(|o| {
+                    o.split_once('=')
+                        .map(|(k, v)| (k.to_string(), v.to_string()))
+                        .with_context(|| format!("--override needs PLATFORM=TEXT, got '{o}'"))
+                })
+                .collect::<Result<BTreeMap<_, _>>>()?;
+            let content = Content {
+                text,
+                title,
+                link,
+                media,
+                overrides,
+                thread,
+            };
+            let post = Post::new(None, &content)?;
             let targets = platforms::select(&cfg, &to)?;
             pipeline::validate(&targets, &post)?;
 
             if dry_run {
-                let names: Vec<_> = targets.iter().map(|p| p.name()).collect();
-                println!("valid for: {}", names.join(", "));
-                println!("---\n{}", post.text_with_link());
+                for p in &targets {
+                    let parts = p.preview(&post);
+                    for (i, text) in parts.iter().enumerate() {
+                        match parts.len() {
+                            1 => println!("--- {}\n{text}", p.name()),
+                            n => println!("--- {} ({}/{n})\n{text}", p.name(), i + 1),
+                        }
+                    }
+                }
                 return Ok(ExitCode::SUCCESS);
             }
 
-            let outcomes = pipeline::publish(&http, &targets, &post, cli.attempts).await;
+            let outcomes = pipeline::publish(&ctx, &targets, &post, cli.attempts).await;
             let failed = outcomes.iter().filter(|o| o.result.is_err()).count();
 
             if json {
@@ -207,11 +305,7 @@ async fn run() -> Result<ExitCode> {
                     }
                 }
             }
-            Ok(if failed == 0 {
-                ExitCode::SUCCESS
-            } else {
-                ExitCode::from(1)
-            })
+            Ok(exit(failed))
         }
 
         Command::Run {
@@ -228,15 +322,12 @@ async fn run() -> Result<ExitCode> {
                 dry_run,
             };
             if watch {
-                queue::watch(&cfg, &http, &opts, Duration::from_secs(interval.max(5))).await?;
+                queue::watch(&cfg, &ctx, &opts, Duration::from_secs(interval.max(5))).await?;
                 Ok(ExitCode::SUCCESS)
             } else {
-                let failed = queue::run_once(&cfg, &http, &opts).await?;
-                Ok(if failed == 0 {
-                    ExitCode::SUCCESS
-                } else {
-                    ExitCode::from(1)
-                })
+                Ok(exit(
+                    queue::run_once(&cfg, &ctx, &opts, &tokio::sync::Mutex::new(())).await?,
+                ))
             }
         }
     }

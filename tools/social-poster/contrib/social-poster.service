@@ -1,0 +1,35 @@
+# systemd unit: runs the UI and the scheduler at boot, restarts on failure.
+#
+#   sudo cp target/release/social-poster /usr/local/bin/
+#   sudo useradd --system --create-home --home-dir /var/lib/social-poster poster
+#   sudo cp poster.toml /var/lib/social-poster/ && sudo chown -R poster: /var/lib/social-poster
+#   sudo cp contrib/social-poster.service /etc/systemd/system/
+#   sudo systemctl enable --now social-poster
+#   journalctl -u social-poster | grep "UI:"     # the link with its token
+#
+# Secrets referenced as "${NAME}" in poster.toml go in /etc/social-poster.env
+# (chmod 600). For the scheduler without the UI, change ExecStart to:
+#   /usr/local/bin/social-poster run --watch
+
+[Unit]
+Description=social-poster (UI and scheduled posts)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=poster
+WorkingDirectory=/var/lib/social-poster
+EnvironmentFile=-/etc/social-poster.env
+ExecStart=/usr/local/bin/social-poster serve
+Restart=on-failure
+RestartSec=10
+
+# Hardening: it only needs its own directory and the network.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/social-poster
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
